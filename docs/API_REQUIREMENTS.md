@@ -522,26 +522,53 @@ Using explicit idempotent `POST` (like) and `DELETE` (unlike) endpoints prevents
 
 ---
 
-## 10. Search Endpoint
+## 10. Search Endpoints
 
-### `GET /api/search`
-- **Auth:** Required
+> **Phase 15 Implemented:** Split into `GET /api/search/users` and `GET /api/search/posts` with literal regex escaping (`escapeRegex`), bounded `skip`/`limit + 1` pagination (`limit` default `10`, max `20`), database-side filtering, and safe projections. No `$text` index is used because partial substring matching is required.
+
+### `GET /api/search/users`
+- **Auth:** Required (`requireAuth`)
 - **Query Params:**
-  - `q` (required non-empty trimmed string, min `1`, max `100` chars; regex metacharacters escaped server-side)
-  - `type` (`all` | `users` | `posts`, default `all`)
-  - `page` (default `1`)
-  - `limit` (default `10`, max `30`)
+  - `q` (required trimmed string, `1–100` chars; metacharacters escaped literally)
+  - `page` (optional positive integer, default `1`)
+  - `limit` (optional positive integer, default `10`, max `20`)
+- **Behavior:** Case-insensitive match on `username` or `name`; excludes currently authenticated user; computes `followersCount`, `followingCount`, and `isFollowing` relative to `req.userId`.
+- **Expected Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "query": "div",
+      "users": [
+        {
+          "_id": "6610...",
+          "name": "Divyanshu Raj",
+          "username": "div_raj",
+          "profileImage": { "url": "" },
+          "followersCount": 3,
+          "followingCount": 1,
+          "isFollowing": false
+        }
+      ],
+      "pagination": { "page": 1, "limit": 10, "hasMore": false }
+    }
+  }
+  ```
+- **Possible Errors:** `400 VALIDATION_ERROR` / `INVALID_PAGE` / `INVALID_LIMIT`, `401 AUTH_REQUIRED`, `500`.
+
+### `GET /api/search/posts`
+- **Auth:** Required (`requireAuth`)
+- **Query Params:** Same `q`, `page`, `limit` rules as `/api/search/users`.
+- **Behavior:** Case-insensitive match on non-empty `content` (`image-only` posts never match); reuses `serializeFeedPost` (`likeCount`, `isLiked`, `commentCount`, safe `author`).
 - **Expected Response (`200 OK`):**
   ```json
   {
     "success": true,
     "data": {
       "query": "react",
-      "type": "all",
-      "users": [],
       "posts": [],
-      "pagination": { "page": 1, "limit": 10, "totalUsers": 2, "totalPosts": 5, "hasMoreUsers": false, "hasMorePosts": false }
+      "pagination": { "page": 1, "limit": 10, "hasMore": false }
     }
   }
   ```
-- **Possible Errors:** `400` (missing/empty or overly long `q`, invalid `type`), `401`, `500` / `503`.
+- **Possible Errors:** `400 VALIDATION_ERROR` / `INVALID_PAGE` / `INVALID_LIMIT`, `401 AUTH_REQUIRED`, `500`.

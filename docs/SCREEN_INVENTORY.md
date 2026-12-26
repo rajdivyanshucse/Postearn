@@ -321,7 +321,8 @@
 
 ---
 
-### 12. Search Results (`/search?q=...`)
+### 12. Search Results (`/search?q=...&tab=people|posts`)
+> **Phase 15 Implementation Note:** Dedicated `/search` page linked from `FeedPage` header with explicit submit + Clear controls, `People` (default) and `Posts` tabs preserving query in URL, stale-response guard, bounded `Load More`, `UserResultCard` (with Follow/Following reusing `followService`), and reused `PostCard` (with likes & comments).
 - **Purpose:** Provide unified search across users (name/username) and posts (text content).
 - **Main Components:**
   - Prominent search input (synced with URL query parameter `?q=`) with clear (`×`) button

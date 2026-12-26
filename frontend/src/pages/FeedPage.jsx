@@ -532,6 +532,9 @@ export default function FeedPage() {
           </Link>
 
           <nav className={styles.nav} aria-label="Primary navigation">
+            <Link to="/search" className={styles.profileLink}>
+              Search
+            </Link>
             {user?.username ? (
               <Link to={`/profile/${user.username}`} className={styles.profileLink}>
                 Profile
