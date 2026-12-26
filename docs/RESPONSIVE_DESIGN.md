@@ -56,4 +56,10 @@
 | Standard Laptop | `1024 × 768` | Left nav + feed + right sidebar fit without horizontal scroll; Discovery cleanly 2–3 cols |
 | Tablet Portrait | `768 × 1024` | Icon rail active, right sidebar hidden, comfortable reading width |
 | Mobile Standard | `375 × 812` | Bottom nav visible, `44px` targets, no clipped dropdowns, clean image scaling, no iOS zoom |
-| Small Mobile | `360 × 640` | Auth forms, stats bar, tabs, and modal buttons fit with zero overflow |
+| Small Mobile | `360 × 640` | Auth forms, stats bar, tabs, compact header (`<= 420px`), `44px` controls, and modal buttons fit with zero overflow |
+
+---
+
+## 5. Phase 17 Implementation Reality Note
+
+The implemented application uses a clean single-column centered reading shell (`640px` feed/search/post-detail, `600px` edit-profile, `680px` profile, `1040px` sticky top header) without sidebars or bottom tab bars. All Phase 17 touch-target (`44px`), `16px` mobile input/select font, `overflow-wrap: anywhere`, `overflow-x: clip`, and `prefers-reduced-motion` rules have been applied directly to the live CSS Modules — see [RESPONSIVE_UI_AUDIT.md](./RESPONSIVE_UI_AUDIT.md) and [UI_ACCESSIBILITY_AUDIT.md](./UI_ACCESSIBILITY_AUDIT.md). Interactive Chrome visual verification remains pending (`DevToolsActivePort` unavailable).

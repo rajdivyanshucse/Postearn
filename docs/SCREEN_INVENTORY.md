@@ -1,7 +1,7 @@
 # Postearn — Screen Inventory
 
-> **Document Status:** Draft (Phase 1 — Discovery & Requirement Analysis)  
-> **Reference Status:** ⚠️ The 18-screenshot TaskPlanet Social Page PDF reference document was **not available** in the workspace during Phase 1. Screen structure, component hierarchy, and responsive patterns below are derived from the functional scope and standard modern social-feed conventions. Visual styling, layout density, card hierarchy, and tab labels should be reviewed once the PDF is provided.
+> **Document Status:** Updated through Phase 17 (Responsive UI & Interface Polish)  
+> **Reference Status:** ⚠️ The 18-screenshot TaskPlanet Social Page PDF reference document was **not available** in the workspace. Screen structure, component hierarchy, and responsive patterns below use the approved provisional design system (`tokens.css` + CSS Modules). Interactive Chrome visual QA remains pending (`DevToolsActivePort` unavailable).
 
 ---
 

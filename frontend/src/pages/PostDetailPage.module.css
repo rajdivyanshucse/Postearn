@@ -68,3 +68,21 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+@media (max-width: 767px) {
+  .page {
+    padding: var(--space-4) var(--space-3) var(--space-8);
+  }
+
+  .backLink,
+  .primaryLink,
+  .retryButton {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .stateCard {
+    padding: var(--space-8) var(--space-4);
+  }
+}

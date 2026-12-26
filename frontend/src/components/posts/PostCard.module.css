@@ -83,6 +83,7 @@
   right: 0;
   z-index: 50;
   min-width: 148px;
+  max-width: calc(100vw - 32px);
   background-color: var(--color-bg-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -401,6 +402,7 @@
   margin: 0;
   font-size: 12px;
   color: var(--color-error);
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 767px) {
@@ -410,6 +412,10 @@
 
   .image {
     max-height: 380px;
+  }
+
+  .editTextarea {
+    font-size: 16px;
   }
 
   .likeButton,
@@ -422,5 +428,12 @@
   .menuTrigger {
     width: 44px;
     height: 44px;
+  }
+
+  .menuItem,
+  .cancelButton,
+  .saveButton,
+  .confirmDeleteButton {
+    min-height: 44px;
   }
 }

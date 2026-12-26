@@ -279,25 +279,46 @@
     height: 56px;
   }
 
+  .headerInner {
+    padding: 0 var(--space-3);
+    gap: var(--space-2);
+  }
+
+  .nav {
+    gap: var(--space-1);
+  }
+
+  .navLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--space-2);
+    font-size: 13px;
+  }
+
   .main {
     padding: var(--space-4) var(--space-3) var(--space-8);
   }
 
   .searchForm {
     flex-wrap: wrap;
+    min-width: 0;
   }
 
   .searchInput {
     width: 100%;
     flex-basis: 100%;
     height: 44px;
+    font-size: 16px;
   }
 
   .clearButton,
   .searchButton,
   .tab,
-  .loadMoreButton {
-    height: 44px;
+  .loadMoreButton,
+  .retryButton,
+  .inlineRetry {
+    min-height: 44px;
     flex: 1;
   }
 }

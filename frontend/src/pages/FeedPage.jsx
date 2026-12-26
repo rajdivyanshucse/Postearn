@@ -567,7 +567,7 @@ export default function FeedPage() {
     <div className={styles.page}>
       <header className={styles.header}>
         <div className={styles.headerInner}>
-          <Link to="/" className={styles.brand}>
+          <Link to="/" className={styles.brand} aria-label="Postearn home">
             <span className={styles.brandMark} aria-hidden="true">
               P
             </span>

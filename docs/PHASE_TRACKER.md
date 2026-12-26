@@ -1,6 +1,6 @@
 # Postearn — 20-Phase Development Tracker
 
-> **Governance Rule:** Only **Phase 16** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 17 until approved by the project owner.
+> **Governance Rule:** Only **Phase 17** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 18 until approved by the project owner.
 
 ---
 
@@ -34,8 +34,8 @@
 | **13** | **Feed Filtering & Sorting** | `GET /api/posts` server-side `sort` (`newest`/`oldest`/`popular`) & `type` (`all`/`text`/`image`), keyset pagination & sort-aware cursors, `FeedToolbar`, stale-response race guard in `FeedPage`, tests & docs | Approved by owner (live Atlas & browser QA pending) | **Complete** *(conditional — Atlas/browser pending)* |
 | **14** | **Follow / Unfollow System** | Transactional `POST/DELETE /api/users/:userId/follow` (+ exact standalone compensating fallback), bounded `$slice` `followers`/`following` lists, `isFollowing` on `GET /api/profiles/:username`, `Profile` button & `FollowListModal`, tests & docs | Approved by owner (live Atlas transaction test & browser QA pending) | **Complete** *(conditional — Atlas/browser pending)* |
 | **15** | **Search & Discovery** | `GET /api/search/users` & `GET /api/search/posts` (escaped literal regex, bounded pagination, safe projections), `/search` page (`People`/`Posts` tabs, `UserResultCard`, reused `PostCard`), header link, tests & docs | Approved by owner (live Atlas & browser QA pending) | **Complete** *(conditional — Atlas/browser pending)* |
-| **16** | **Post Management** | Owner-only `PATCH/DELETE /api/posts/:postId` (strict allowlist, DB-first delete + Cloudinary cleanup), `GET /api/posts/:postId` + `/posts/:postId` share target, `PostCard` actions menu/editor/delete confirm/Share button, tests & docs | 110/110 backend tests, 61/61 frontend tests, `vite build` clean; live Atlas/Cloudinary & browser QA pending | **In Progress** |
-| **17** | Follow Graph, Discovery & Search Screens | Followers list, Following list, User Discovery grid, unified debounced Search Results (`All`/`Users`/`Posts`) synced to URL | End-to-end follow counts, lists, discovery & search verified | Not Started |
+| **16** | **Post Management** | Owner-only `PATCH/DELETE /api/posts/:postId` (strict allowlist, DB-first delete + Cloudinary cleanup), `GET /api/posts/:postId` + `/posts/:postId` share target, `PostCard` actions menu/editor/delete confirm/Share button, tests & docs | Approved by owner (live Atlas/Cloudinary & browser QA pending) | **Complete** *(conditional — Atlas/Cloudinary/browser pending)* |
+| **17** | **Responsive UI & Interface Polish** | Mobile `44px` hit areas, `16px` mobile inputs/selects, compact `<= 420px` header, `overflow-x: clip`, `overflow-wrap: anywhere`, `PostDetailPage` mobile rules, accessibility & responsive audit docs | 110/110 backend tests, 61/61 frontend tests, `vite build` clean; live browser QA pending | **In Progress** |
 | **18** | End-to-End QA, Edge Cases & Responsive Audit | Execute full `ACCEPTANCE_CRITERIA.md` checklist (all 10 edge cases, security review, a11y pass, cross-viewport & browser checks) | Zero critical/high defects; test matrix recorded | Not Started |
 | **19** | Production Deployment (Atlas, Render, Vercel) | Configure prod env vars, MongoDB Atlas IP/user access, deploy backend on Render, deploy frontend on Vercel, lock CORS allowlist | Live production smoke test passing; `/api/health` green | Not Started |
 | **20** | Final Polish, Documentation & Submission Prep | Production README, setup instructions, architecture overview, API summary, demo account info (if approved), final verification pass | Clean repo, verified live links, internship submission ready | Not Started |
@@ -206,5 +206,15 @@
   - Verified **110 / 110** backend tests, **61 / 61** frontend tests, clean `vite build` (`7.18s`), and `0` prod vulnerabilities in backend and frontend.
   - Authored `docs/POST_MANAGEMENT_IMPLEMENTATION.md` and `docs/POST_MANAGEMENT_API_TESTING.md`; updated `API_REQUIREMENTS.md`, `ACCEPTANCE_CRITERIA.md`, `SCREEN_INVENTORY.md`.
 - **Pending to close Phase 16:**
-  - Project owner review & approval.
   - Live MongoDB Atlas & Cloudinary deletion verification + interactive browser QA.
+## Phase 17 Progress Log
+
+- **Started:** 2026-12-26
+- **Completed in Phase 17 (pending owner review & live browser visual QA):**
+  - Audited all existing CSS Modules and `global.css` against `360px`, `390px`, `768px`, `1024px`, and `1440px` breakpoints (zero backend changes, zero new features, zero new deps).
+  - Applied `overflow-x: clip` in `global.css`; compact `<= 420px` header with `aria-label="Postearn home"` in `FeedPage`; `font-size: 16px` mobile inputs/selects across `FeedToolbar`, `PostCard` inline editor, and `SearchPage`; `min-height: 44px` mobile hit areas across `FeedPage`, `SearchPage`, `PostCard`, `CommentsSection`, `PostList`, `FollowListModal`, `PostDetailPage`, `Profile`, and `EditProfile`; `max-width: calc(100vw - 32px)` on `PostCard` menu; and `overflow-wrap: anywhere` on long labels/errors.
+  - Verified **110 / 110** backend tests, **61 / 61** frontend tests, and clean `vite build` (`6.38s`).
+  - Authored `docs/RESPONSIVE_UI_AUDIT.md` and `docs/UI_ACCESSIBILITY_AUDIT.md`; updated `RESPONSIVE_DESIGN.md` and `SCREEN_INVENTORY.md`.
+- **Pending to close Phase 17:**
+  - Project owner review & approval.
+  - Live Chrome DevTools / mobile browser visual QA (`DevToolsActivePort` unavailable).

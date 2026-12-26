@@ -156,6 +156,7 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: var(--space-3);
+  flex-wrap: wrap;
 }
 
 .hint {
@@ -253,6 +254,12 @@
 @media (max-width: 767px) {
   .card {
     padding: var(--space-5);
+  }
+
+  .backLink {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
   }
 
   .input,

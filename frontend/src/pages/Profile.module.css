@@ -346,6 +346,15 @@
     height: 44px;
   }
 
+  .backLink,
+  .statButton,
+  .primaryLink,
+  .retryButton {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
   .statsRow {
     justify-content: flex-start;
     gap: var(--space-5);
