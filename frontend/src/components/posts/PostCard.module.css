@@ -105,6 +105,62 @@
   display: block;
 }
 
+.actionsBar {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.likeButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 var(--space-3);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, transform 120ms ease;
+}
+
+.likeButton:hover:not(:disabled) {
+  background-color: #fff1f2;
+  color: var(--color-like);
+}
+
+.likeButton:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.likeButton:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.liked {
+  color: var(--color-like);
+  background-color: #fff1f2;
+}
+
+.liked:hover:not(:disabled) {
+  background-color: #ffe4e6;
+  color: #be123c;
+}
+
+.likeError {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-error);
+}
+
 @media (max-width: 767px) {
   .card {
     padding: var(--space-4);
@@ -112,5 +168,10 @@
 
   .image {
     max-height: 380px;
+  }
+
+  .likeButton {
+    min-height: 44px;
+    padding: 0 var(--space-4);
   }
 }

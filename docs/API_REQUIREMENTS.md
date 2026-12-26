@@ -258,6 +258,8 @@
           },
           "content": "Excited to share my first Postearn update!",
           "image": { "url": "https://res.cloudinary.com/..." },
+          "likeCount": 5,
+          "isLiked": true,
           "createdAt": "2026-12-26T06:10:00.000Z"
         }
       ],
@@ -339,30 +341,30 @@
 Using explicit idempotent `POST` (like) and `DELETE` (unlike) endpoints prevents duplicate likes even if a client retries or double-clicks.
 
 ### `POST /api/posts/:postId/like`
-- **Auth:** Required
+> **Phase 11 Implemented:** Idempotent atomic `$addToSet` on `Post.likes`. Never accepts `userId` from request body; never returns raw `likes[]`.
+- **Auth:** Required (`validateOrigin`, `verifyCsrfToken`, `requireAuth`)
 - **Path Params:** `postId` (`ObjectId`)
-- **Implementation Rule:** Atomic `$addToSet: { likes: req.user.id }`. Repeating this call leaves `likes` unchanged (no duplicate).
 - **Expected Response (`200 OK`):**
   ```json
   {
     "success": true,
-    "data": { "postId": "6620...", "likesCount": 6, "hasLiked": true }
+    "data": { "postId": "6620...", "isLiked": true, "likeCount": 6 }
   }
   ```
-- **Possible Errors:** `400` (invalid ID), `401`, `404` (post not found), `500` / `503`.
+- **Possible Errors:** `400 INVALID_ID`, `401 AUTH_REQUIRED`, `403 UNTRUSTED_ORIGIN` / `INVALID_CSRF_TOKEN`, `404 POST_NOT_FOUND`, `500`.
 
 ### `DELETE /api/posts/:postId/like`
-- **Auth:** Required
+> **Phase 11 Implemented:** Idempotent atomic `$pull` on `Post.likes`. Repeating when not liked is a safe no-op returning current count (never negative).
+- **Auth:** Required (`validateOrigin`, `verifyCsrfToken`, `requireAuth`)
 - **Path Params:** `postId` (`ObjectId`)
-- **Implementation Rule:** Atomic `$pull: { likes: req.user.id }`. Repeating when not liked is a safe no-op returning current count.
 - **Expected Response (`200 OK`):**
   ```json
   {
     "success": true,
-    "data": { "postId": "6620...", "likesCount": 5, "hasLiked": false }
+    "data": { "postId": "6620...", "isLiked": false, "likeCount": 5 }
   }
   ```
-- **Possible Errors:** `400` (invalid ID), `401`, `404` (post not found), `500` / `503`.
+- **Possible Errors:** `400 INVALID_ID`, `401 AUTH_REQUIRED`, `403 UNTRUSTED_ORIGIN` / `INVALID_CSRF_TOKEN`, `404 POST_NOT_FOUND`, `500`.
 
 ---
 

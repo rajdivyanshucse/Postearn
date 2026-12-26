@@ -1,4 +1,6 @@
+import mongoose from 'mongoose';
 import Post from '../models/Post.js';
+import AppError from '../utils/appError.js';
 import { deleteCloudinaryAsset, uploadPostImage } from './cloudinaryService.js';
 import { encodeFeedCursor } from '../utils/postValidators.js';
 
@@ -22,13 +24,27 @@ const serializeAuthor = (author) => {
   };
 };
 
-export const serializeFeedPost = (post) => ({
+const computeLikeMeta = (likes, currentUserId) => {
+  const likesArray = Array.isArray(likes) ? likes : [];
+  const currentIdStr = currentUserId ? String(currentUserId) : '';
+  const isLiked = currentIdStr
+    ? likesArray.some((id) => id && id.toString() === currentIdStr)
+    : false;
+
+  return {
+    likeCount: likesArray.length,
+    isLiked,
+  };
+};
+
+export const serializeFeedPost = (post, currentUserId) => ({
   _id: post._id.toString(),
   content: post.content || '',
   image: {
     url: post.image?.url || '',
   },
   author: serializeAuthor(post.author),
+  ...computeLikeMeta(post.likes, currentUserId),
   createdAt: post.createdAt,
 });
 
@@ -39,7 +55,8 @@ export const serializeCreatedPost = (post, author) => ({
     url: post.image?.url || '',
   },
   author: serializeAuthor(author),
-  likes: [],
+  likeCount: 0,
+  isLiked: false,
   comments: [],
   createdAt: post.createdAt,
 });
@@ -83,7 +100,7 @@ export const createPostRecord = async (
 // Backwards-compatible alias for Phase 8 callers
 export const createTextPost = (params, deps) => createPostRecord(params, deps);
 
-export const getFeedPosts = async ({ limit, cursor }) => {
+export const getFeedPosts = async ({ limit, cursor, currentUserId }) => {
   const filter = cursor
     ? {
         $or: [
@@ -97,7 +114,7 @@ export const getFeedPosts = async ({ limit, cursor }) => {
   const docs = await Post.find(filter)
     .sort({ createdAt: -1, _id: -1 })
     .limit(limit + 1)
-    .select('_id content image.url author createdAt')
+    .select('_id content image.url author likes createdAt')
     .populate('author', 'name username profileImage.url')
     .lean();
 
@@ -107,11 +124,40 @@ export const getFeedPosts = async ({ limit, cursor }) => {
   const nextCursor = lastDoc ? encodeFeedCursor(lastDoc.createdAt, lastDoc._id) : null;
 
   return {
-    posts: pageDocs.map(serializeFeedPost),
+    posts: pageDocs.map((doc) => serializeFeedPost(doc, currentUserId)),
     pagination: {
       limit,
       hasMore,
       nextCursor,
     },
+  };
+};
+
+export const setPostLikeState = async ({ postId, userId, shouldLike }) => {
+  const userObjectId = new mongoose.Types.ObjectId(String(userId));
+  const update = shouldLike
+    ? { $addToSet: { likes: userObjectId } }
+    : { $pull: { likes: userObjectId } };
+
+  // Atomic update prevents duplicate likes and lost updates under concurrency
+  const updatedPost = await Post.findOneAndUpdate(
+    { _id: postId },
+    update,
+    {
+      returnDocument: 'after',
+      projection: { _id: 1, likes: 1 },
+    }
+  ).lean();
+
+  if (!updatedPost) {
+    throw new AppError('Post not found.', 404, 'POST_NOT_FOUND');
+  }
+
+  const { likeCount, isLiked } = computeLikeMeta(updatedPost.likes, userObjectId);
+
+  return {
+    postId: updatedPost._id.toString(),
+    isLiked,
+    likeCount,
   };
 };

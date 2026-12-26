@@ -33,3 +33,13 @@ export const getFeedPostsRequest = async ({ limit = DEFAULT_FEED_LIMIT, cursor =
   const response = await api.get('/posts', { params });
   return response?.data?.data || { posts: [], pagination: { limit, hasMore: false, nextCursor: null } };
 };
+
+export const likePostRequest = async (postId) => {
+  const response = await api.post(`/posts/${encodeURIComponent(postId)}/like`);
+  return response?.data?.data || {};
+};
+
+export const unlikePostRequest = async (postId) => {
+  const response = await api.delete(`/posts/${encodeURIComponent(postId)}/like`);
+  return response?.data?.data || {};
+};

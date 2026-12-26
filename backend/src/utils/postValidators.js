@@ -74,6 +74,13 @@ export const validateFeedQuery = (query = {}) => {
   return { limit, cursor };
 };
 
+export const validatePostIdParam = (rawPostId) => {
+  if (typeof rawPostId !== 'string' || !mongoose.Types.ObjectId.isValid(rawPostId)) {
+    throw new AppError('Invalid post ID format.', 400, 'INVALID_ID');
+  }
+  return new mongoose.Types.ObjectId(rawPostId);
+};
+
 export const validateCreatePostInput = (body, { hasImage = false } = {}) => {
   const safeBody = body === undefined && hasImage ? {} : body;
 

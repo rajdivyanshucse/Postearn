@@ -1,5 +1,10 @@
 import { Router } from 'express';
-import { createPostHandler, listPosts } from '../controllers/postController.js';
+import {
+  createPostHandler,
+  likePost,
+  listPosts,
+  unlikePost,
+} from '../controllers/postController.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
 import { validateOrigin, verifyCsrfToken } from '../middleware/csrfMiddleware.js';
 import { handlePostImageUpload } from '../middleware/uploadMiddleware.js';
@@ -19,6 +24,10 @@ export const createPostRouter = (deps = {}) => {
     handlePostImageUpload,
     createPostHandler(deps)
   );
+
+  // Phase 11: Idempotent atomic like & unlike endpoints
+  router.post('/:postId/like', validateOrigin, verifyCsrfToken, requireAuth, likePost);
+  router.delete('/:postId/like', validateOrigin, verifyCsrfToken, requireAuth, unlikePost);
 
   return router;
 };

@@ -30,6 +30,9 @@ export default function PostList({
   isLoadingMore,
   loadMoreError,
   onLoadMore,
+  pendingLikeIds = new Set(),
+  likeErrors = {},
+  onToggleLike,
 }) {
   if (isInitialLoading) {
     return <FeedSkeleton />;
@@ -61,7 +64,13 @@ export default function PostList({
   return (
     <div className={styles.list} aria-label="Social feed posts">
       {posts.map((post) => (
-        <PostCard key={post._id} post={post} />
+        <PostCard
+          key={post._id}
+          post={post}
+          isLikePending={pendingLikeIds.has(post._id)}
+          likeError={likeErrors[post._id] || ''}
+          onToggleLike={onToggleLike}
+        />
       ))}
 
       <div className={styles.paginationArea}>

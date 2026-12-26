@@ -215,7 +215,9 @@ describe('Backend Post Creation & Image Upload API (Phase 9 — Isolated HTTP Te
     assert.equal(postsStore.length, 1);
     assert.equal(body.data.post.content, 'Hello Postearn world!');
     assert.equal(body.data.post.image.url, '');
-    assert.deepEqual(body.data.post.likes, []);
+    assert.equal(body.data.post.likeCount, 0);
+    assert.equal(body.data.post.isLiked, false);
+    assert.equal('likes' in body.data.post, false);
     assert.deepEqual(body.data.post.comments, []);
     assert.equal('password' in body.data.post.author, false);
     assert.equal('email' in body.data.post.author, false);

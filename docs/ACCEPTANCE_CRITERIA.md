@@ -32,9 +32,9 @@
 - **AC-MANAGE-03 (Owner UI Visibility):** Edit and Delete controls appear **only** on posts where `isOwner === true`.
 
 ### 1.5 Likes & Unlikes (`AC-LIKE`)
-- **AC-LIKE-01 (Immediate Like Update):** Clicking Like toggles active visual state and increments `likesCount` **immediately** in the UI, persisting `req.user.id` in `Post.likes`.
-- **AC-LIKE-02 (Immediate Unlike Update):** Clicking Like again toggles inactive state and decrements `likesCount` **immediately**, removing `req.user.id` from `Post.likes`.
-- **AC-LIKE-03 (Rollback on Failure):** If the like/unlike API call fails, the UI reverts `hasLiked` and `likesCount` to their previous values and shows an error notification.
+- **AC-LIKE-01 (Immediate Like Update — Phase 11):** Clicking Like toggles active visual state (`aria-pressed="true"`) and increments `likeCount` **immediately** in `FeedPage` (single source of truth), persisting `req.userId` atomically via `$addToSet` without exposing raw `likes[]`.
+- **AC-LIKE-02 (Immediate Unlike Update — Phase 11):** Clicking Like again toggles inactive state and decrements `likeCount` **immediately**, removing `req.userId` atomically via `$pull`.
+- **AC-LIKE-03 (Rollback on Failure — Phase 11):** If `POST`/`DELETE /api/posts/:postId/like` fails, the exact post rolls back to its previous `{ isLiked, likeCount }` snapshot and displays a per-post inline error message.
 
 ### 1.6 Comments (`AC-COMMENT`)
 - **AC-COMMENT-01 (Add Comment):** Submitting valid trimmed text (`1–500` chars) appends an embedded subdocument inside `Post.comments`, returns `201 Created`, updates `commentsCount`, and displays the new comment **immediately** in the thread.

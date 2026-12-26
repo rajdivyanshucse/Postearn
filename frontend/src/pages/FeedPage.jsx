@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { DEFAULT_FEED_LIMIT, getFeedPostsRequest } from '../services/postService.js';
+import {
+  DEFAULT_FEED_LIMIT,
+  getFeedPostsRequest,
+  likePostRequest,
+  unlikePostRequest,
+} from '../services/postService.js';
 import { extractApiError } from '../services/api.js';
 import { AuthAlert } from '../components/auth/AuthForm.jsx';
 import PostComposer from '../components/posts/PostComposer.jsx';
@@ -36,7 +41,16 @@ export default function FeedPage() {
   const [logoutError, setLogoutError] = useState('');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
+  const [pendingLikeIds, setPendingLikeIds] = useState(() => new Set());
+  const [likeErrors, setLikeErrors] = useState({});
+
   const loadingMoreRef = useRef(false);
+  const pendingLikeRef = useRef(new Set());
+  const postsRef = useRef(posts);
+
+  useEffect(() => {
+    postsRef.current = posts;
+  }, [posts]);
 
   const fetchInitialFeed = useCallback(async () => {
     setIsInitialLoading(true);
@@ -93,8 +107,83 @@ export default function FeedPage() {
     if (!newPost?._id) {
       return;
     }
+    const normalized = {
+      ...newPost,
+      likeCount: typeof newPost.likeCount === 'number' ? newPost.likeCount : 0,
+      isLiked: Boolean(newPost.isLiked),
+    };
     // Immediately prepend newly created post at the top without duplicates
-    setPosts((prev) => [newPost, ...prev.filter((post) => post._id !== newPost._id)]);
+    setPosts((prev) => [normalized, ...prev.filter((post) => post._id !== normalized._id)]);
+  };
+
+  const handleToggleLike = async (postId) => {
+    if (!postId || pendingLikeRef.current.has(postId)) {
+      return;
+    }
+
+    const target = postsRef.current.find((post) => post._id === postId);
+    if (!target) {
+      return;
+    }
+
+    const previousState = {
+      isLiked: Boolean(target.isLiked),
+      likeCount: typeof target.likeCount === 'number' ? target.likeCount : 0,
+    };
+    const nextIsLiked = !previousState.isLiked;
+    const nextLikeCount = Math.max(0, previousState.likeCount + (nextIsLiked ? 1 : -1));
+
+    // Guard against duplicate or contradictory concurrent like/unlike requests
+    pendingLikeRef.current.add(postId);
+    setPendingLikeIds(new Set(pendingLikeRef.current));
+    setLikeErrors((prev) => {
+      if (!prev[postId]) return prev;
+      const next = { ...prev };
+      delete next[postId];
+      return next;
+    });
+
+    // Immediate optimistic update (single source of truth in FeedPage)
+    setPosts((prev) =>
+      prev.map((post) =>
+        post._id === postId
+          ? { ...post, isLiked: nextIsLiked, likeCount: nextLikeCount }
+          : post
+      )
+    );
+
+    try {
+      const data = nextIsLiked
+        ? await likePostRequest(postId)
+        : await unlikePostRequest(postId);
+
+      // Reconcile with authoritative server response
+      setPosts((prev) =>
+        prev.map((post) =>
+          post._id === postId
+            ? {
+                ...post,
+                isLiked: typeof data.isLiked === 'boolean' ? data.isLiked : nextIsLiked,
+                likeCount: typeof data.likeCount === 'number' ? data.likeCount : nextLikeCount,
+              }
+            : post
+        )
+      );
+    } catch (error) {
+      // Roll back strictly to previous snapshot on failure
+      setPosts((prev) =>
+        prev.map((post) =>
+          post._id === postId
+            ? { ...post, isLiked: previousState.isLiked, likeCount: previousState.likeCount }
+            : post
+        )
+      );
+      const parsed = extractApiError(error, 'Could not update like. Please try again.');
+      setLikeErrors((prev) => ({ ...prev, [postId]: parsed.message }));
+    } finally {
+      pendingLikeRef.current.delete(postId);
+      setPendingLikeIds(new Set(pendingLikeRef.current));
+    }
   };
 
   const handleLogout = async () => {
@@ -168,6 +257,9 @@ export default function FeedPage() {
           isLoadingMore={isLoadingMore}
           loadMoreError={loadMoreError}
           onLoadMore={handleLoadMore}
+          pendingLikeIds={pendingLikeIds}
+          likeErrors={likeErrors}
+          onToggleLike={handleToggleLike}
         />
       </main>
     </div>
