@@ -125,6 +125,16 @@
   padding: var(--space-4);
 }
 
+.feedNotice {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: 13px;
+  color: var(--color-primary);
+  background-color: var(--color-primary-subtle);
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius-md);
+}
+
 @media (max-width: 767px) {
   .header {
     height: 56px;

@@ -237,11 +237,13 @@
 ## 6. Posts Endpoints
 
 ### `GET /api/posts`
-> **Phase 10 Implementation Note:** Implemented with **cursor-based pagination** (deterministic `{ createdAt: -1, _id: -1 }` order). Likes, comments, and `filter=following` are **not** part of Phase 10.
+> **Phase 13 Implemented:** Supports server-side filtering (`all` | `text` | `image`) and sorting (`newest` | `oldest` | `popular`) with cursor pagination. Existing `likeCount`, `isLiked`, and `commentCount` are preserved without exposing raw `likes[]` or `comments[]`.
 - **Auth:** Required (`requireAuth` — HttpOnly JWT cookie)
 - **Query Params:**
-  - `limit` (optional positive integer; default `10`, max `20`; non-integer/`< 1` returns `400 INVALID_LIMIT`)
-  - `cursor` (optional base64url JSON `{ createdAt, id }`; invalid returns `400 INVALID_CURSOR`)
+  - `limit` (optional positive integer; default `10`, max `20`; invalid returns `400 INVALID_LIMIT`)
+  - `sort` (optional enum: `newest` | `oldest` | `popular`; default `newest`; invalid returns `400 INVALID_SORT`)
+  - `type` (optional enum: `all` | `text` | `image`; default `all`; invalid returns `400 INVALID_TYPE`; text+image posts appear in both `text` and `image`)
+  - `cursor` (optional base64url JSON cursor matching active `sort`; malformed or mismatched returns `400 INVALID_CURSOR`)
 - **Expected Response (`200 OK`):**
   ```json
   {
@@ -264,12 +266,13 @@
           "createdAt": "2026-12-26T06:10:00.000Z"
         }
       ],
-      "pagination": { "limit": 10, "hasMore": true, "nextCursor": "<base64url>" }
+      "pagination": { "limit": 10, "hasMore": true, "nextCursor": "<base64url>" },
+      "filters": { "sort": "newest", "type": "all" }
     }
   }
   ```
   *(Never returns `password`, `email`, `followers`, `following`, `likes[]`, `comments[]`, `image.publicId`, or `profileImage.publicId`.)*
-- **Possible Errors:** `400 INVALID_LIMIT` / `INVALID_CURSOR`, `401 AUTH_REQUIRED`, `500`.
+- **Possible Errors:** `400 INVALID_LIMIT` / `INVALID_SORT` / `INVALID_TYPE` / `INVALID_CURSOR`, `401 AUTH_REQUIRED`, `500`.
 
 ### `GET /api/posts/:postId`
 - **Auth:** Required

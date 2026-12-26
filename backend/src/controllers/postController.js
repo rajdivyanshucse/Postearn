@@ -47,8 +47,14 @@ export const createPostHandler = (deps = {}) => async (req, res, next) => {
 
 export const listPosts = async (req, res, next) => {
   try {
-    const { limit, cursor } = validateFeedQuery(req.query);
-    const result = await getFeedPosts({ limit, cursor, currentUserId: req.userId });
+    const { limit, sort, type, cursor } = validateFeedQuery(req.query);
+    const result = await getFeedPosts({
+      limit,
+      sort,
+      type,
+      cursor,
+      currentUserId: req.userId,
+    });
 
     res.status(200).json({
       success: true,

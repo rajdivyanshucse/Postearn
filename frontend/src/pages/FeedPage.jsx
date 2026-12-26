@@ -5,6 +5,8 @@ import {
   addCommentRequest,
   DEFAULT_COMMENTS_LIMIT,
   DEFAULT_FEED_LIMIT,
+  DEFAULT_FEED_SORT,
+  DEFAULT_FEED_TYPE,
   deleteCommentRequest,
   getCommentsRequest,
   getFeedPostsRequest,
@@ -13,9 +15,20 @@ import {
 } from '../services/postService.js';
 import { extractApiError } from '../services/api.js';
 import { AuthAlert } from '../components/auth/AuthForm.jsx';
+import FeedToolbar from '../components/posts/FeedToolbar.jsx';
 import PostComposer from '../components/posts/PostComposer.jsx';
 import PostList from '../components/posts/PostList.jsx';
 import styles from './FeedPage.module.css';
+
+const postMatchesType = (post, type) => {
+  if (type === 'text') {
+    return typeof post?.content === 'string' && post.content.trim().length > 0;
+  }
+  if (type === 'image') {
+    return typeof post?.image?.url === 'string' && post.image.url.trim().length > 0;
+  }
+  return true;
+};
 
 const mergeUniquePosts = (existing, incoming) => {
   const seen = new Set(existing.map((post) => post._id));
@@ -33,6 +46,9 @@ export default function FeedPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
+  const [sort, setSort] = useState(DEFAULT_FEED_SORT);
+  const [type, setType] = useState(DEFAULT_FEED_TYPE);
+
   const [posts, setPosts] = useState([]);
   const [nextCursor, setNextCursor] = useState(null);
   const [hasMore, setHasMore] = useState(false);
@@ -41,6 +57,7 @@ export default function FeedPage() {
   const [initialError, setInitialError] = useState('');
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState('');
+  const [feedNotice, setFeedNotice] = useState('');
 
   const [logoutError, setLogoutError] = useState('');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -49,11 +66,14 @@ export default function FeedPage() {
   const [likeErrors, setLikeErrors] = useState({});
   const [commentsByPost, setCommentsByPost] = useState({});
 
+  // Monotonic sequence ID guards against stale responses overwriting newer sort/type selections
+  const feedRequestIdRef = useRef(0);
   const loadingMoreRef = useRef(false);
   const pendingLikeRef = useRef(new Set());
   const fetchingCommentsRef = useRef(new Set());
   const postsRef = useRef(posts);
   const commentsRef = useRef(commentsByPost);
+  const hasMoreRef = useRef(hasMore);
 
   useEffect(() => {
     postsRef.current = posts;
@@ -63,34 +83,78 @@ export default function FeedPage() {
     commentsRef.current = commentsByPost;
   }, [commentsByPost]);
 
-  const fetchInitialFeed = useCallback(async () => {
+  useEffect(() => {
+    hasMoreRef.current = hasMore;
+  }, [hasMore]);
+
+  const fetchInitialFeed = useCallback(async (activeSort = sort, activeType = type) => {
+    const requestId = feedRequestIdRef.current + 1;
+    feedRequestIdRef.current = requestId;
+    loadingMoreRef.current = false;
+
+    setPosts([]);
+    setNextCursor(null);
+    setHasMore(false);
     setIsInitialLoading(true);
     setInitialError('');
+    setIsLoadingMore(false);
     setLoadMoreError('');
+    setLikeErrors({});
+    setFeedNotice('');
 
     try {
-      const data = await getFeedPostsRequest({ limit: DEFAULT_FEED_LIMIT });
+      const data = await getFeedPostsRequest({
+        limit: DEFAULT_FEED_LIMIT,
+        sort: activeSort,
+        type: activeType,
+      });
+
+      // Discard stale response if user changed sort/type while request was in flight
+      if (feedRequestIdRef.current !== requestId) {
+        return;
+      }
+
       const fetchedPosts = Array.isArray(data?.posts) ? data.posts : [];
       setPosts(fetchedPosts);
       setHasMore(Boolean(data?.pagination?.hasMore));
       setNextCursor(data?.pagination?.nextCursor || null);
     } catch (error) {
+      if (feedRequestIdRef.current !== requestId) {
+        return;
+      }
       const parsed = extractApiError(error, 'Unable to load the feed. Please try again.');
       setInitialError(parsed.message);
     } finally {
-      setIsInitialLoading(false);
+      if (feedRequestIdRef.current === requestId) {
+        setIsInitialLoading(false);
+      }
     }
-  }, []);
+  }, [sort, type]);
 
   useEffect(() => {
-    fetchInitialFeed();
-  }, [fetchInitialFeed]);
+    fetchInitialFeed(sort, type);
+  }, [fetchInitialFeed, sort, type]);
+
+  const handleSortChange = (nextSort) => {
+    if (nextSort === sort) {
+      return;
+    }
+    setSort(nextSort);
+  };
+
+  const handleTypeChange = (nextType) => {
+    if (nextType === type) {
+      return;
+    }
+    setType(nextType);
+  };
 
   const handleLoadMore = async () => {
-    if (!hasMore || !nextCursor || loadingMoreRef.current) {
+    if (!hasMore || !nextCursor || loadingMoreRef.current || isInitialLoading) {
       return;
     }
 
+    const requestId = feedRequestIdRef.current;
     loadingMoreRef.current = true;
     setIsLoadingMore(true);
     setLoadMoreError('');
@@ -99,18 +163,31 @@ export default function FeedPage() {
       const data = await getFeedPostsRequest({
         limit: DEFAULT_FEED_LIMIT,
         cursor: nextCursor,
+        sort,
+        type,
       });
+
+      // Discard stale pagination response if sort/type changed while in flight
+      if (feedRequestIdRef.current !== requestId) {
+        return;
+      }
+
       const incoming = Array.isArray(data?.posts) ? data.posts : [];
       setPosts((prev) => mergeUniquePosts(prev, incoming));
       setHasMore(Boolean(data?.pagination?.hasMore));
       setNextCursor(data?.pagination?.nextCursor || null);
     } catch (error) {
+      if (feedRequestIdRef.current !== requestId) {
+        return;
+      }
       // Preserve already loaded posts on pagination failure
       const parsed = extractApiError(error, 'Could not load more posts. Please retry.');
       setLoadMoreError(parsed.message);
     } finally {
-      loadingMoreRef.current = false;
-      setIsLoadingMore(false);
+      if (feedRequestIdRef.current === requestId) {
+        loadingMoreRef.current = false;
+        setIsLoadingMore(false);
+      }
     }
   };
 
@@ -124,8 +201,37 @@ export default function FeedPage() {
       isLiked: Boolean(newPost.isLiked),
       commentCount: typeof newPost.commentCount === 'number' ? newPost.commentCount : 0,
     };
-    // Immediately prepend newly created post at the top without duplicates
-    setPosts((prev) => [normalized, ...prev.filter((post) => post._id !== normalized._id)]);
+
+    if (!postMatchesType(normalized, type)) {
+      const neededFilter = type === 'image' ? 'All posts or Text posts' : 'All posts or Image posts';
+      setFeedNotice(`Post published. Switch filter to ${neededFilter} to view it here.`);
+      return;
+    }
+
+    if (sort === 'newest') {
+      setFeedNotice('');
+      // Immediately prepend newly created post at the top without duplicates
+      setPosts((prev) => [normalized, ...prev.filter((post) => post._id !== normalized._id)]);
+      return;
+    }
+
+    if (sort === 'oldest') {
+      if (!hasMoreRef.current) {
+        setFeedNotice('');
+        setPosts((prev) => mergeUniquePosts(prev, [normalized]));
+      } else {
+        setFeedNotice('Post published. It appears at the end of the Oldest feed (or switch to Newest).');
+      }
+      return;
+    }
+
+    // sort === 'popular': new posts start at 0 likes
+    if (!hasMoreRef.current) {
+      setFeedNotice('');
+      setPosts((prev) => mergeUniquePosts(prev, [normalized]));
+    } else {
+      setFeedNotice('Post published. Switch sort to Newest to view it at the top.');
+    }
   };
 
   const handleToggleLike = async (postId) => {
@@ -456,12 +562,25 @@ export default function FeedPage() {
           <PostComposer onPostCreated={handlePostCreated} />
         </section>
 
+        {feedNotice ? (
+          <p className={styles.feedNotice} role="status">
+            {feedNotice}
+          </p>
+        ) : null}
+
+        <FeedToolbar
+          sort={sort}
+          type={type}
+          onSortChange={handleSortChange}
+          onTypeChange={handleTypeChange}
+        />
+
         <PostList
           posts={posts}
           currentUserId={user?._id || ''}
           isInitialLoading={isInitialLoading}
           initialError={initialError}
-          onRetryInitial={fetchInitialFeed}
+          onRetryInitial={() => fetchInitialFeed(sort, type)}
           hasMore={hasMore}
           isLoadingMore={isLoadingMore}
           loadMoreError={loadMoreError}

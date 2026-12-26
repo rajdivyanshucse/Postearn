@@ -1,6 +1,8 @@
 import api from './api.js';
 
 export const DEFAULT_FEED_LIMIT = 10;
+export const DEFAULT_FEED_SORT = 'newest';
+export const DEFAULT_FEED_TYPE = 'all';
 export const DEFAULT_COMMENTS_LIMIT = 10;
 
 export const createPostRequest = async ({ content = '', image = null }) => {
@@ -25,14 +27,25 @@ export const createPostRequest = async ({ content = '', image = null }) => {
   return response?.data?.data || {};
 };
 
-export const getFeedPostsRequest = async ({ limit = DEFAULT_FEED_LIMIT, cursor = null } = {}) => {
-  const params = { limit };
+export const getFeedPostsRequest = async ({
+  limit = DEFAULT_FEED_LIMIT,
+  cursor = null,
+  sort = DEFAULT_FEED_SORT,
+  type = DEFAULT_FEED_TYPE,
+} = {}) => {
+  const params = { limit, sort, type };
   if (cursor) {
     params.cursor = cursor;
   }
 
   const response = await api.get('/posts', { params });
-  return response?.data?.data || { posts: [], pagination: { limit, hasMore: false, nextCursor: null } };
+  return (
+    response?.data?.data || {
+      posts: [],
+      pagination: { limit, hasMore: false, nextCursor: null },
+      filters: { sort, type },
+    }
+  );
 };
 
 export const likePostRequest = async (postId) => {

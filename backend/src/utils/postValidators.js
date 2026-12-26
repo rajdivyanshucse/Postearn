@@ -5,6 +5,12 @@ export const MAX_POST_CONTENT_LENGTH = 1000;
 export const MAX_COMMENT_LENGTH = 500;
 export const DEFAULT_FEED_LIMIT = 10;
 export const MAX_FEED_LIMIT = 20;
+export const DEFAULT_FEED_SORT = 'newest';
+export const DEFAULT_FEED_TYPE = 'all';
+export const ALLOWED_FEED_SORTS = Object.freeze(['newest', 'oldest', 'popular']);
+export const ALLOWED_FEED_TYPES = Object.freeze(['all', 'text', 'image']);
+const ALLOWED_FEED_SORT_SET = new Set(ALLOWED_FEED_SORTS);
+const ALLOWED_FEED_TYPE_SET = new Set(ALLOWED_FEED_TYPES);
 export const DEFAULT_COMMENTS_LIMIT = 10;
 export const MAX_COMMENTS_LIMIT = 20;
 export const ALLOWED_CREATE_POST_FIELDS = Object.freeze(['content']);
@@ -12,16 +18,22 @@ const ALLOWED_FIELD_SET = new Set(ALLOWED_CREATE_POST_FIELDS);
 const ALLOWED_COMMENT_FIELD_SET = new Set(['text']);
 const MAX_CURSOR_LENGTH = 256;
 
-export const encodeFeedCursor = (createdAt, id) => {
+export const encodeFeedCursor = (createdAt, id, { sort = DEFAULT_FEED_SORT, likeCount } = {}) => {
   const date = createdAt instanceof Date ? createdAt : new Date(createdAt);
-  const payload = JSON.stringify({
+  const payload = {
+    sort,
     createdAt: date.toISOString(),
     id: String(id),
-  });
-  return Buffer.from(payload, 'utf8').toString('base64url');
+  };
+
+  if (sort === 'popular') {
+    payload.likeCount = typeof likeCount === 'number' ? likeCount : 0;
+  }
+
+  return Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
 };
 
-export const decodeFeedCursor = (rawCursor) => {
+export const decodeFeedCursor = (rawCursor, expectedSort = DEFAULT_FEED_SORT) => {
   if (typeof rawCursor !== 'string' || rawCursor.trim().length === 0 || rawCursor.length > MAX_CURSOR_LENGTH) {
     throw new AppError('Invalid pagination cursor.', 400, 'INVALID_CURSOR');
   }
@@ -44,12 +56,35 @@ export const decodeFeedCursor = (rawCursor) => {
     throw new AppError('Invalid pagination cursor.', 400, 'INVALID_CURSOR');
   }
 
+  // Reject cursors generated for a different sort mode
+  if (parsed.sort !== undefined && parsed.sort !== expectedSort) {
+    throw new AppError('Pagination cursor does not match the selected sort order.', 400, 'INVALID_CURSOR');
+  }
+
   const cursorDate = new Date(parsed.createdAt);
   if (Number.isNaN(cursorDate.getTime())) {
     throw new AppError('Invalid pagination cursor.', 400, 'INVALID_CURSOR');
   }
 
+  if (expectedSort === 'popular') {
+    if (
+      typeof parsed.likeCount !== 'number' ||
+      !Number.isInteger(parsed.likeCount) ||
+      parsed.likeCount < 0
+    ) {
+      throw new AppError('Invalid pagination cursor for popular sort.', 400, 'INVALID_CURSOR');
+    }
+
+    return {
+      sort: 'popular',
+      likeCount: parsed.likeCount,
+      createdAt: cursorDate,
+      id: new mongoose.Types.ObjectId(parsed.id),
+    };
+  }
+
   return {
+    sort: expectedSort,
     createdAt: cursorDate,
     id: new mongoose.Types.ObjectId(parsed.id),
   };
@@ -70,12 +105,38 @@ export const validateFeedQuery = (query = {}) => {
     limit = Math.min(parsedLimit, MAX_FEED_LIMIT);
   }
 
-  let cursor = null;
-  if (query.cursor !== undefined && query.cursor !== '') {
-    cursor = decodeFeedCursor(query.cursor);
+  let sort = DEFAULT_FEED_SORT;
+  if (query.sort !== undefined && query.sort !== '') {
+    const rawSort = typeof query.sort === 'string' ? query.sort.trim().toLowerCase() : '';
+    if (!ALLOWED_FEED_SORT_SET.has(rawSort)) {
+      throw new AppError(
+        `Query parameter "sort" must be one of: ${ALLOWED_FEED_SORTS.join(', ')}.`,
+        400,
+        'INVALID_SORT'
+      );
+    }
+    sort = rawSort;
   }
 
-  return { limit, cursor };
+  let type = DEFAULT_FEED_TYPE;
+  if (query.type !== undefined && query.type !== '') {
+    const rawType = typeof query.type === 'string' ? query.type.trim().toLowerCase() : '';
+    if (!ALLOWED_FEED_TYPE_SET.has(rawType)) {
+      throw new AppError(
+        `Query parameter "type" must be one of: ${ALLOWED_FEED_TYPES.join(', ')}.`,
+        400,
+        'INVALID_TYPE'
+      );
+    }
+    type = rawType;
+  }
+
+  let cursor = null;
+  if (query.cursor !== undefined && query.cursor !== '') {
+    cursor = decodeFeedCursor(query.cursor, sort);
+  }
+
+  return { limit, sort, type, cursor };
 };
 
 export const validatePostIdParam = (rawPostId) => {

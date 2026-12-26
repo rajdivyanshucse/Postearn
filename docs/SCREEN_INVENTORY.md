@@ -91,7 +91,7 @@
 ---
 
 ### 3. Social Feed (`/` or `/feed`)
-> **Phase 12 Update:** `PostCard` now includes the optimistic Heart Like/Unlike button (`likeCount`) and an expandable inline `CommentsSection` (`Comments (N)` button with `aria-expanded`, lazy fetch once per post, bounded pagination, add comment form, and comment-author-only inline Delete confirmation). Follow/unfollow, owner post edit/delete menus, and right sidebar suggestions remain deferred to later phases.
+> **Phase 13 Update:** Added `FeedToolbar` above the post list with server-side `Show` (`All posts`, `Text posts`, `Image posts`) and `Sort by` (`Newest`, `Oldest`, `Most liked`) selectors, automatic cursor reset, stale-response race guard, and contextual creation notices when active filters/sorts differ. `PostCard` retains the optimistic Heart Like/Unlike button and expandable inline `CommentsSection`. Follow/unfollow, owner post edit/delete menus, and right sidebar suggestions remain deferred.
 - **Purpose:** Serve as the primary hub where authenticated users browse all users' posts, engage via likes/comments, and quickly access creation and discovery.
 - **Main Components:**
   - Top/inline quick post composer prompt ("What's on your mind?" → links to `/posts/new` or expands inline)

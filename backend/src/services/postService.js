@@ -2,7 +2,11 @@ import mongoose from 'mongoose';
 import Post from '../models/Post.js';
 import AppError from '../utils/appError.js';
 import { deleteCloudinaryAsset, uploadPostImage } from './cloudinaryService.js';
-import { encodeFeedCursor } from '../utils/postValidators.js';
+import {
+  DEFAULT_FEED_SORT,
+  DEFAULT_FEED_TYPE,
+  encodeFeedCursor,
+} from '../utils/postValidators.js';
 
 const serializeAuthor = (author) => {
   if (!author || !author._id) {
@@ -44,21 +48,28 @@ const serializeComment = (comment) => ({
   createdAt: comment.createdAt,
 });
 
-export const serializeFeedPost = (post, currentUserId) => ({
-  _id: post._id.toString(),
-  content: post.content || '',
-  image: {
-    url: post.image?.url || '',
-  },
-  author: serializeAuthor(post.author),
-  ...computeLikeMeta(post.likes, currentUserId),
-  commentCount: Array.isArray(post.comments)
-    ? post.comments.length
-    : typeof post.commentCount === 'number'
-      ? post.commentCount
-      : 0,
-  createdAt: post.createdAt,
-});
+export const serializeFeedPost = (post, currentUserId) => {
+  const likeMeta =
+    typeof post.likeCount === 'number' && typeof post.isLiked === 'boolean'
+      ? { likeCount: post.likeCount, isLiked: post.isLiked }
+      : computeLikeMeta(post.likes, currentUserId);
+
+  return {
+    _id: post._id.toString(),
+    content: post.content || '',
+    image: {
+      url: post.image?.url || '',
+    },
+    author: serializeAuthor(post.author),
+    ...likeMeta,
+    commentCount: Array.isArray(post.comments)
+      ? post.comments.length
+      : typeof post.commentCount === 'number'
+        ? post.commentCount
+        : 0,
+    createdAt: post.createdAt,
+  };
+};
 
 export const serializeCreatedPost = (post, author) => ({
   _id: post._id.toString(),
@@ -112,20 +123,136 @@ export const createPostRecord = async (
 // Backwards-compatible alias for Phase 8 callers
 export const createTextPost = (params, deps) => createPostRecord(params, deps);
 
-export const getFeedPosts = async ({ limit, cursor, currentUserId }) => {
-  const filter = cursor
+const buildTypeFilter = (type) => {
+  if (type === 'text') {
+    // Includes both text-only and text+image posts
+    return { content: { $type: 'string', $ne: '' } };
+  }
+  if (type === 'image') {
+    // Includes both image-only and text+image posts
+    return { 'image.url': { $type: 'string', $ne: '' } };
+  }
+  return {};
+};
+
+const combineFilters = (...clauses) => {
+  const active = clauses.filter((clause) => clause && Object.keys(clause).length > 0);
+  if (active.length === 0) return {};
+  if (active.length === 1) return active[0];
+  return { $and: active };
+};
+
+export const getFeedPosts = async ({
+  limit,
+  cursor,
+  sort = DEFAULT_FEED_SORT,
+  type = DEFAULT_FEED_TYPE,
+  currentUserId,
+}) => {
+  const typeFilter = buildTypeFilter(type);
+
+  if (sort === 'popular') {
+    const currentUserObjectId = currentUserId
+      ? new mongoose.Types.ObjectId(String(currentUserId))
+      : null;
+
+    const pipeline = [];
+    if (Object.keys(typeFilter).length > 0) {
+      pipeline.push({ $match: typeFilter });
+    }
+
+    // Compute likeCount server-side without changing schema or loading full collection into Node
+    pipeline.push({
+      $addFields: {
+        likeCount: { $size: { $ifNull: ['$likes', []] } },
+      },
+    });
+
+    if (cursor) {
+      pipeline.push({
+        $match: {
+          $or: [
+            { likeCount: { $lt: cursor.likeCount } },
+            { likeCount: cursor.likeCount, createdAt: { $lt: cursor.createdAt } },
+            { likeCount: cursor.likeCount, createdAt: cursor.createdAt, _id: { $lt: cursor.id } },
+          ],
+        },
+      });
+    }
+
+    pipeline.push(
+      { $sort: { likeCount: -1, createdAt: -1, _id: -1 } },
+      { $limit: limit + 1 },
+      {
+        $project: {
+          _id: 1,
+          content: 1,
+          'image.url': 1,
+          author: 1,
+          likeCount: 1,
+          isLiked: currentUserObjectId
+            ? { $in: [currentUserObjectId, { $ifNull: ['$likes', []] }] }
+            : { $literal: false },
+          commentCount: { $size: { $ifNull: ['$comments', []] } },
+          createdAt: 1,
+        },
+      }
+    );
+
+    const docs = await Post.aggregate(pipeline);
+    const hasMore = docs.length > limit;
+    const pageDocs = hasMore ? docs.slice(0, limit) : docs;
+
+    if (pageDocs.length > 0) {
+      await Post.populate(pageDocs, {
+        path: 'author',
+        select: 'name username profileImage.url',
+      });
+    }
+
+    const lastDoc = hasMore ? pageDocs[pageDocs.length - 1] : null;
+    const nextCursor = lastDoc
+      ? encodeFeedCursor(lastDoc.createdAt, lastDoc._id, {
+          sort: 'popular',
+          likeCount: typeof lastDoc.likeCount === 'number' ? lastDoc.likeCount : 0,
+        })
+      : null;
+
+    return {
+      posts: pageDocs.map((doc) => serializeFeedPost(doc, currentUserId)),
+      pagination: {
+        limit,
+        hasMore,
+        nextCursor,
+      },
+      filters: {
+        sort,
+        type,
+      },
+    };
+  }
+
+  // Chronological keyset pagination (newest: desc, oldest: asc)
+  const isOldest = sort === 'oldest';
+  const dateOp = isOldest ? '$gt' : '$lt';
+  const idOp = isOldest ? '$gt' : '$lt';
+  const sortSpec = isOldest ? { createdAt: 1, _id: 1 } : { createdAt: -1, _id: -1 };
+
+  const cursorFilter = cursor
     ? {
         $or: [
-          { createdAt: { $lt: cursor.createdAt } },
-          { createdAt: cursor.createdAt, _id: { $lt: cursor.id } },
+          { createdAt: { [dateOp]: cursor.createdAt } },
+          { createdAt: cursor.createdAt, _id: { [idOp]: cursor.id } },
         ],
       }
     : {};
 
+  const filter = combineFilters(typeFilter, cursorFilter);
+
   // Fetch limit + 1 to detect hasMore without an extra countDocuments() query
   // Project comments._id only so full embedded comment text/authors stay off the feed payload
   const docs = await Post.find(filter)
-    .sort({ createdAt: -1, _id: -1 })
+    .sort(sortSpec)
     .limit(limit + 1)
     .select('_id content image.url author likes comments._id createdAt')
     .populate('author', 'name username profileImage.url')
@@ -134,7 +261,9 @@ export const getFeedPosts = async ({ limit, cursor, currentUserId }) => {
   const hasMore = docs.length > limit;
   const pageDocs = hasMore ? docs.slice(0, limit) : docs;
   const lastDoc = hasMore ? pageDocs[pageDocs.length - 1] : null;
-  const nextCursor = lastDoc ? encodeFeedCursor(lastDoc.createdAt, lastDoc._id) : null;
+  const nextCursor = lastDoc
+    ? encodeFeedCursor(lastDoc.createdAt, lastDoc._id, { sort })
+    : null;
 
   return {
     posts: pageDocs.map((doc) => serializeFeedPost(doc, currentUserId)),
@@ -142,6 +271,10 @@ export const getFeedPosts = async ({ limit, cursor, currentUserId }) => {
       limit,
       hasMore,
       nextCursor,
+    },
+    filters: {
+      sort,
+      type,
     },
   };
 };

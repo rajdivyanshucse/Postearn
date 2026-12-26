@@ -16,10 +16,11 @@
 - **AC-AUTH-06 (Password Secrecy):** No API endpoint, error message, or log entry ever exposes raw passwords or bcrypt hashes.
 
 ### 1.2 Social Feed (`AC-FEED`)
-- **AC-FEED-01 (Public Authenticated Feed — Phase 10):** Authenticated users see posts created by all users ordered deterministically newest first (`createdAt: -1, _id: -1`).
-- **AC-FEED-02 (Cursor Pagination — Phase 10):** Initial request loads at most `10` posts (clamped max `20`). `"Load More"` fetches the next cursor page without duplicates or skips even on identical timestamps, hides when `hasMore === false`, and preserves loaded posts on error with inline retry.
-- **AC-FEED-03 (Card Data Accuracy — Phase 10):** Each card displays author avatar/initials, name, `@username`, readable timestamp, text only when present, and Cloudinary image only when present. (Likes, comments, and owner edit/delete controls are deferred to later phases.)
+- **AC-FEED-01 (Public Authenticated Feed — Phase 10):** Authenticated users see posts created by all users ordered deterministically newest first (`createdAt: -1, _id: -1`) by default.
+- **AC-FEED-02 (Cursor Pagination — Phase 10/13):** Initial request loads at most `10` posts (clamped max `20`). `"Load More"` fetches the next cursor page without duplicates or skips on identical timestamps, hides when `hasMore === false`, and preserves loaded posts on error with inline retry.
+- **AC-FEED-03 (Card Data Accuracy — Phase 10/11/12):** Each card displays author avatar/initials, name, `@username`, readable timestamp, text only when present, Cloudinary image only when present, optimistic Like button + `likeCount`, and expandable `CommentsSection` + `commentCount`.
 - **AC-FEED-04 (Empty & Error States):** Empty feed displays a friendly prompt with a Create Post CTA. Network/API failures display an error banner with a working Retry action.
+- **AC-FEED-05 (Filtering & Sorting — Phase 13):** `FeedToolbar` provides server-side `Show` (`All posts`, `Text posts`, `Image posts`) and `Sort by` (`Newest`, `Oldest`, `Most liked`). Posts with both text and an image appear in both `Text posts` and `Image posts`. Invalid `sort`/`type` or mismatched cursors return `400`. Changing controls resets cursor/pagination, discards stale in-flight responses, and handles newly created posts consistently with the active filter/sort.
 
 ### 1.3 Post Creation & Image Upload (`AC-POST`)
 - **AC-POST-01 (Text-Only Post — Phase 8):** Submitting trimmed non-empty text (`1–1000` chars) via `POST /api/posts` (with `validateOrigin`, `verifyCsrfToken`, `requireAuth`) creates a post in `posts` (`201 Created`), derives `author` exclusively from `req.userId`, rejects any injected fields (`author`, `userId`, `likes`, `comments`, `image`, timestamps), and displays the returned post in the temporary `"Recently created"` section.
