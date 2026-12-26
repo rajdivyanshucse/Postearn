@@ -76,8 +76,14 @@
 
 ## 3. Authentication Endpoints
 
-### `POST /api/auth/register`
+### `GET /api/auth/csrf-token`
 - **Auth:** Public
+- **Purpose:** Issues a double-submit CSRF cookie (`postearn_csrf`) and returns `{ "csrfToken": "<64-hex>" }` for Axios to attach as `X-CSRF-Token` on all mutating requests.
+- **Expected Response (`200 OK`):** `{ "success": true, "data": { "csrfToken": "<64-hex>" } }`
+
+### `POST /api/auth/register`
+- **Auth:** Public (`validateOrigin`, `verifyCsrfToken`, `registerLimiter`: `10 / 15m`)
+- **Required Headers:** `Origin` (allowlisted), `X-CSRF-Token` (matching `postearn_csrf` cookie)
 - **Request Body (`application/json`):**
   ```json
   {
@@ -87,11 +93,11 @@
     "password": "StrongPassword123"
   }
   ```
-- **Expected Response (`201 Created`):** Sets `Set-Cookie` with HttpOnly signed JWT (token is **not** exposed to JS storage) and returns:
+- **Expected Response (`201 Created`):** Sets HttpOnly `postearn_token` cookie and rotates `postearn_csrf` cookie (JWT is **never** returned in JSON):
   ```json
   {
     "success": true,
-    "message": "Account created successfully",
+    "message": "Account created successfully.",
     "data": {
       "user": {
         "_id": "660f...",
@@ -102,43 +108,36 @@
         "profileImage": { "url": "" },
         "followersCount": 0,
         "followingCount": 0,
-        "createdAt": "2026-12-26T06:00:00.000Z"
-      }
+        "createdAt": "2026-12-26T06:00:00.000Z",
+        "updatedAt": "2026-12-26T06:00:00.000Z"
+      },
+      "csrfToken": "<64-hex>"
     }
   }
   ```
-- **Possible Errors:**
-  - `400 Bad Request` — Missing fields, invalid email, invalid username regex, password < 8 chars.
-  - `409 Conflict` — Email or username already registered (`DUPLICATE_EMAIL` / `DUPLICATE_USERNAME`).
-  - `500` / `503`.
+- **Possible Errors:** `400 VALIDATION_ERROR`, `403 UNTRUSTED_ORIGIN` / `INVALID_CSRF_TOKEN`, `409 DUPLICATE_EMAIL` / `DUPLICATE_USERNAME`, `429 RATE_LIMIT_EXCEEDED`, `500`.
 
 ### `POST /api/auth/login`
-- **Auth:** Public
-- **Request Body (`application/json`):**
+- **Auth:** Public (`validateOrigin`, `verifyCsrfToken`, `loginLimiter`: `8 failed / 15m`)
+- **Required Headers:** `Origin` (allowlisted), `X-CSRF-Token` (matching `postearn_csrf` cookie)
+- **Request Body (`application/json`):** Supports login by email **or** username (`identifier`, `email`, or `username`):
   ```json
   {
-    "email": "aarav@example.com",
+    "identifier": "aarav@example.com",
     "password": "StrongPassword123"
   }
   ```
-- **Expected Response (`200 OK`):** Sets `Set-Cookie` with HttpOnly signed JWT and returns sanitized `{ user }` payload (`password` and token never exposed to client JS storage).
-- **Possible Errors:**
-  - `400 Bad Request` — Missing email or password.
-  - `401 Unauthorized` — Invalid email or password (generic `"Invalid email or password"` message to prevent user enumeration).
-  - `429 Too Many Requests` — Too many failed attempts.
-  - `500` / `503`.
+- **Expected Response (`200 OK`):** Sets HttpOnly `postearn_token` cookie, rotates `postearn_csrf` cookie, returns `{ user, csrfToken }` (`password` and JWT never returned in JSON).
+- **Possible Errors:** `400 VALIDATION_ERROR`, `401 INVALID_CREDENTIALS` (generic `"Invalid credentials."`), `403 UNTRUSTED_ORIGIN` / `INVALID_CSRF_TOKEN`, `429 RATE_LIMIT_EXCEEDED`, `500`.
 
 ### `GET /api/auth/me`
-- **Auth:** Required
-- **Request Body / Params:** None.
-- **Expected Response (`200 OK`):** Returns sanitized current authenticated user with `followersCount`, `followingCount`, and `postsCount`.
-- **Possible Errors:** `401 Unauthorized` (missing, invalid, or expired token, or deleted user), `500` / `503`.
+- **Auth:** Required (`postearn_token` HttpOnly cookie)
+- **Expected Response (`200 OK`):** Returns sanitized current authenticated `{ user }`.
+- **Possible Errors:** `401 AUTH_REQUIRED` / `TOKEN_EXPIRED` / `INVALID_TOKEN` (stale cookies cleared automatically).
 
 ### `POST /api/auth/logout`
-- **Auth:** Required (or lenient public ack)
-- **Request Body / Params:** None.
-- **Expected Response (`200 OK`):** Clears the HttpOnly auth cookie (matching original `path`, `httpOnly`, `secure`, `sameSite` attributes) and returns `{ "success": true, "message": "Logged out successfully" }`.
-- **Possible Errors:** `500`.
+- **Auth:** `validateOrigin` + `verifyCsrfToken`
+- **Expected Response (`200 OK`):** Clears `postearn_token` using matching cookie attributes, rotates `postearn_csrf`, and returns `{ "success": true, "message": "Logged out successfully.", "data": { "csrfToken": "<64-hex>" } }`.
 
 ---
 

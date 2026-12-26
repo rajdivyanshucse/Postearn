@@ -49,7 +49,10 @@ Copy-Item .env.example .env
 | `PORT` | Express server listen port | `5000` (Phase 3) |
 | `NODE_ENV` | Runtime mode (`development` / `production`) | `development` (Phase 3) |
 | `MONGODB_URI` | MongoDB Atlas connection string | Placeholder for Phase 4 |
-| `JWT_SECRET` | Secret for signing/verifying JWT cookies (`>= 32` random bytes in prod) | Placeholder for Phase 6 |
+| `JWT_SECRET` | Secret for signing/verifying JWT cookies (`>= 32` random bytes required in prod) | Required for Phase 5+ |
+| `JWT_EXPIRES_IN` | JWT lifetime string (aligned with cookie `maxAge`) | `7d` (optional) |
+| `BCRYPT_ROUNDS` | `bcrypt` cost factor (clamped `>= 10`) | `12` (optional) |
+| `COOKIE_DOMAIN` | Optional cookie domain; leave blank for same-origin Vercel `/api` proxy | Empty (optional) |
 | `FRONTEND_URL` | Explicit allowed CORS origin(s), comma-separated; **never `*`** | `http://localhost:5173` (Phase 3) |
 | `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name | Placeholder for media phase |
 | `CLOUDINARY_API_KEY` | Cloudinary API key | Placeholder for media phase |

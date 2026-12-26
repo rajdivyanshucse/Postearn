@@ -19,6 +19,9 @@ const env = {
   isProduction: process.env.NODE_ENV === 'production',
   mongoUri: process.env.MONGODB_URI || '',
   jwtSecret: process.env.JWT_SECRET || '',
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  cookieDomain: process.env.COOKIE_DOMAIN ? process.env.COOKIE_DOMAIN.trim() : '',
+  bcryptRounds: Math.max(10, Number(process.env.BCRYPT_ROUNDS) || 12),
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
   allowedOrigins: parseAllowedOrigins(process.env.FRONTEND_URL),
   cloudinary: {

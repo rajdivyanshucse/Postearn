@@ -1,6 +1,6 @@
 # Postearn — 20-Phase Development Tracker
 
-> **Governance Rule:** Only **Phase 4** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 5 until approved by the project owner.
+> **Governance Rule:** Only **Phase 5** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 6 until approved by the project owner.
 
 ---
 
@@ -22,8 +22,8 @@
 | **1** | **Project Discovery & Requirement Analysis** | Repo inspection, TaskPlanet reference check, 7 specification docs (`PROJECT_REQUIREMENTS`, `SCREEN_INVENTORY`, `USER_FLOWS`, `DATABASE_REQUIREMENTS`, `API_REQUIREMENTS`, `ACCEPTANCE_CRITERIA`, `PHASE_TRACKER`) | Approved by project owner (subject to final document & PDF verification) | **Complete** *(subject to final doc verification)* |
 | **2** | **UI/UX Architecture & Design System** | TaskPlanet PDF check, CSS Modules + global CSS tokens, 17 component specs, 13 screen layouts, responsive matrix, design decisions | Approved by project owner (PDF visual check remains provisional if later added) | **Complete** |
 | **3** | **Project Architecture & Environment Setup** | `frontend/` (React+Vite JSX, Router, Axios, CSS Modules) & `backend/` (Express, middleware, `/api/health`, Cloudinary config), `.gitignore`, `.env.example`, `README.md`, 4 architecture docs, Phase 1–2 doc updates | Approved by project owner (deps installed, `/api/health` & prod build verified) | **Complete** |
-| **4** | **Database Connection & Mongoose Models** | Upgrade `mongoose@9` & `bcrypt@6`, `db.js` connection & fail-safe startup, strictly 2 models (`User`, `Post` with embedded `comments` & `likes`), indexes, `node:test` suite, 3 DB docs | 21/21 unit/schema tests passed; `npm audit --omit=dev` clean (`0` vulns); live Atlas test pending URI | **In Progress** |
-| **5** | Backend Validation, Security & Upload Middleware | Request validation helpers, ObjectId checks, centralized error mapping, `multer` MIME/size guards, Cloudinary service wrapper, rate limiting | Invalid payloads, bad MIME, oversized files rejected properly | Not Started |
+| **4** | **Database Connection & Mongoose Models** | Upgrade `mongoose@9` & `bcrypt@6`, `db.js` connection & fail-safe startup, strictly 2 models (`User`, `Post` with embedded `comments` & `likes`), indexes, `node:test` suite, 3 DB docs | Conditionally approved by owner (live Atlas test pending `MONGODB_URI`) | **Complete** *(conditional — live Atlas pending)* |
+| **5** | **Backend Authentication System** | Register, Login (email/username), `/me`, Logout, HttpOnly JWT cookies, `bcrypt` hashing, `validateOrigin` + double-submit CSRF, rate limiting, `authMiddleware`, centralized error handling, auth test suite | 37/37 unit & HTTP tests passed; `npm audit --omit=dev` clean (`0` vulns); live Atlas integration pending `MONGODB_URI` | **In Progress** |
 | **6** | Authentication API (Register, Login, JWT, Logout) | `bcrypt` hashing, JWT signing/verification middleware, `/api/auth/*` endpoints, duplicate email/username handling | Auth endpoints tested (happy paths + EC-02, EC-03, EC-04) | Not Started |
 | **7** | Posts CRUD & Cloudinary Image Upload API | `POST/GET/PATCH/DELETE /api/posts`, owner-only auth checks, image upload/replacement/cleanup compensating logic | CRUD tested including EC-01, EC-05, EC-07 & Cloudinary URL storage | Not Started |
 | **8** | Likes & Embedded Comments API | Idempotent `POST/DELETE /api/posts/:postId/like` (`$addToSet`/`$pull`), `GET/POST/DELETE` embedded comments, rapid duplicate guard | Verified atomic likes (EC-06) & duplicate comment protection (EC-08) | Not Started |
@@ -82,6 +82,15 @@
   - Implemented strictly 2 models: `backend/src/models/User.js` (`users`) and `backend/src/models/Post.js` (`posts`, embedded comments, empty-post `pre('validate')` rule).
   - Added and passed 21/21 `node:test` tests in `backend/tests/database.test.js`.
   - Authored `docs/DATABASE_SCHEMA.md`, `docs/DATABASE_INDEXES.md`, and `docs/DATABASE_SETUP.md`.
-- **Pending to close Phase 4:**
+## Phase 5 Progress Log
+
+- **Started:** 2026-12-26
+- **Completed in Phase 5 (pending owner review & live Atlas verification):**
+  - Implemented `appError.js`, `tokenUtils.js`, `cookieUtils.js`, `authValidators.js`, `csrfMiddleware.js`, `authMiddleware.js`, `rateLimitMiddleware.js`, `authService.js`, `authController.js`, and `authRoutes.js`.
+  - Upgraded `errorHandler.js` for `11000`, `ValidationError`, `CastError`, and malformed JSON.
+  - Updated `app.js` CORS `allowedHeaders` (`X-CSRF-Token`) and mounted `/api/auth`.
+  - Verified **37 / 37** unit & isolated HTTP tests (`database.test.js` + `auth.test.js`) and `0` production audit vulnerabilities.
+  - Authored `docs/AUTHENTICATION_IMPLEMENTATION.md`; updated `docs/API_REQUIREMENTS.md` and `docs/ENVIRONMENT_SETUP.md`.
+- **Pending to close Phase 5:**
   - Project owner review & approval.
-  - Live MongoDB Atlas connection & physical index verification once `backend/.env` is configured with a real `MONGODB_URI`.
+  - Live MongoDB Atlas integration test pass once `backend/.env` is configured with `MONGODB_URI`.
