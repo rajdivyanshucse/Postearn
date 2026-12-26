@@ -8,8 +8,8 @@
 ## 1. Feature Acceptance Criteria
 
 ### 1.1 Authentication & Sessions (`AC-AUTH`)
-- **AC-AUTH-01 (Registration):** Given valid `name`, unique `username`, unique `email`, and `password` (`>= 8` chars), `POST /api/auth/register` returns `201 Created`, creates a document in `users` with a `bcrypt`-hashed password (never plain text), omits `password` from the response, issues a valid JWT, and redirects the user to `/feed`.
-- **AC-AUTH-02 (Login):** Given valid credentials, `POST /api/auth/login` returns `200 OK` with a JWT and sanitized user profile, stores session state, and loads `/feed`.
+- **AC-AUTH-01 (Registration):** Given valid `name`, unique `username`, unique `email`, and `password` (`>= 8` chars), `POST /api/auth/register` returns `201 Created`, creates a document in `users` with a `bcrypt`-hashed password (never plain text), omits `password` from the response, sets a signed JWT in an **HttpOnly cookie** (never stored in `localStorage`/`sessionStorage`), and redirects the user to `/feed`.
+- **AC-AUTH-02 (Login):** Given valid credentials, `POST /api/auth/login` returns `200 OK`, sets the HttpOnly JWT cookie, returns sanitized user profile, updates in-memory AuthContext, and loads `/feed`.
 - **AC-AUTH-03 (Session Persistence):** Refreshing the browser on any protected route keeps the authenticated user signed in as long as their JWT is valid (`GET /api/auth/me` returns `200`).
 - **AC-AUTH-04 (Protected Route Guard):** Visiting `/feed`, `/posts/new`, `/profile/:username`, `/discover`, or `/search` without a valid session redirects immediately to `/login` without flashing private data.
 - **AC-AUTH-05 (Logout):** Clicking Logout clears stored authentication state and redirects to `/login`. Subsequent access to protected routes redirects back to `/login`.
@@ -39,7 +39,7 @@
 ### 1.6 Comments (`AC-COMMENT`)
 - **AC-COMMENT-01 (Add Comment):** Submitting valid trimmed text (`1–500` chars) appends an embedded subdocument inside `Post.comments`, returns `201 Created`, updates `commentsCount`, and displays the new comment **immediately** in the thread.
 - **AC-COMMENT-02 (Embedded Storage):** Comments are stored strictly inside `posts.comments[]` — verified by confirming MongoDB contains only `users` and `posts` collections.
-- **AC-COMMENT-03 (Delete Comment):** Authorized user (comment author; post-owner moderation TBD) can delete a comment (`200 OK`), removing it from `Post.comments` and decrementing `commentsCount` immediately.
+- **AC-COMMENT-03 (Delete Comment):** Authorized user (**comment author OR parent post owner**) can delete a comment (`200 OK`), removing it from `Post.comments` and decrementing `commentsCount` immediately. Other users receive `403 Forbidden`.
 
 ### 1.7 Profiles, Follow Graph, Discovery & Search (`AC-SOCIAL`)
 - **AC-SOCIAL-01 (View Profile):** `/profile/:username` shows avatar, name, `@username`, bio, post count, follower count, following count, and that user's posts.

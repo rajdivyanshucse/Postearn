@@ -52,7 +52,7 @@ Modern social feeds require cohesive end-to-end engineering across authenticatio
 | ODM | Mongoose |
 | Authentication | JWT (`jsonwebtoken`) + `bcrypt` |
 | Image Storage | Cloudinary |
-| Styling | Plain CSS (or CSS Modules) **or** Material UI (final choice to be confirmed before Phase 2/UI setup) |
+| Styling | CSS Modules + Global CSS custom properties (no Tailwind, no UI library) |
 | Frontend Deployment | Vercel |
 | Backend Deployment | Render |
 | Database Hosting | MongoDB Atlas |
@@ -72,7 +72,7 @@ Modern social feeds require cohesive end-to-end engineering across authenticatio
 | :--- | :--- | :--- | :--- |
 | FR-01 | Authentication | Users can register with name, username, email, and password. Email and username must be unique (case-insensitive). | Mandatory |
 | FR-02 | Authentication | Passwords must be hashed with `bcrypt` before saving and must never be returned in API responses. | Mandatory |
-| FR-03 | Authentication | Users can log in with email and password and receive a signed JWT token representing their session. | Mandatory |
+| FR-03 | Authentication | Users can log in with email and password and receive a signed JWT stored in an **HttpOnly cookie** (never in `localStorage` or `sessionStorage`). | Mandatory |
 | FR-04 | Authentication | Authenticated sessions persist across page reloads and expire gracefully when the JWT is invalid or expired. | Mandatory |
 | FR-05 | Authentication | Users can log out, clearing client-side session credentials and redirecting to Login. | Mandatory |
 | FR-06 | Feed | Authenticated users can view a public (shared) chronological feed of posts from all users, newest first, with pagination. | Mandatory |
@@ -85,7 +85,7 @@ Modern social feeds require cohesive end-to-end engineering across authenticatio
 | FR-13 | Likes | Like state and like count update **immediately** in the UI (optimistic update or immediate reconciliation, rolling back on API failure). | Mandatory |
 | FR-14 | Comments | Authenticated users can view comments on any post and submit new comments. Comments are embedded in the `Post` document. | Mandatory |
 | FR-15 | Comments | New comments appear **immediately** in the UI and duplicate rapid submissions are prevented. | Mandatory |
-| FR-16 | Comments | Comment authors (and optionally post authors — see Open Questions) can delete comments. | Approved |
+| FR-16 | Comments | **Comment authors** and the **parent post owner** can delete comments. | Approved |
 | FR-17 | Profiles | Authenticated users can view any user's profile, including avatar, name, username, bio, post count, follower count, following count, and that user's posts. | Approved |
 | FR-18 | Profiles | Users can edit their own profile (`name`, `username`, `bio`, `profileImage`). | Approved |
 | FR-19 | Social Graph | Authenticated users can follow and unfollow other users (self-follow is disallowed). Counts update immediately. | Approved |
@@ -117,14 +117,14 @@ Modern social feeds require cohesive end-to-end engineering across authenticatio
 | Action | Guest (Unauthenticated) | Authenticated User (Non-Owner) | Authenticated User (Owner) |
 | :--- | :---: | :---: | :---: |
 | Register / Log in | ✅ | Redirect to Feed | Redirect to Feed |
-| View Social Feed | ❌ (TBD — confirm below) | ✅ | ✅ |
+| View Social Feed | ❌ (Redirect to `/login`) | ✅ | ✅ |
 | Create Post | ❌ | ✅ | ✅ |
 | View Post Details & Comments | ❌ | ✅ | ✅ |
 | Like / Unlike Any Post | ❌ | ✅ | ✅ |
 | Add Comment on Any Post | ❌ | ✅ | ✅ |
 | Edit Post | ❌ | ❌ (`403 Forbidden`) | ✅ |
 | Delete Post | ❌ | ❌ (`403 Forbidden`) | ✅ |
-| Delete Comment | ❌ | ❌ (`403 Forbidden`) | ✅ (Comment author; post-owner moderation TBD) |
+| Delete Comment | ❌ | ❌ (`403 Forbidden`) | ✅ (Comment author **or** post owner) |
 | View User Profile / Followers / Following | ❌ | ✅ | ✅ |
 | Edit Profile | ❌ | ❌ (`403 Forbidden`) | ✅ |
 | Follow / Unfollow Another User | ❌ | ✅ | ❌ (Self-follow blocked) |
@@ -147,7 +147,7 @@ Modern social feeds require cohesive end-to-end engineering across authenticatio
 
 > **Note:** The official assignment brief PDF/prompt text was not present in the workspace. Based on the Phase 1 project brief, the following items are classified as mandatory:
 
-- Full-stack application using the fixed stack (React + Vite JS/JSX, Express + Node, MongoDB Atlas + Mongoose, JWT + bcrypt, Cloudinary, CSS or Material UI).
+- Full-stack application using the fixed stack (React + Vite JS/JSX, Express + Node, MongoDB Atlas + Mongoose, JWT in HttpOnly cookies + bcrypt, Cloudinary, CSS Modules + global CSS custom properties).
 - User authentication (Register, Login, Logout, protected routes, bcrypt hashing, JWT verification).
 - Public social feed visible to authenticated users.
 - Creating posts (text and/or image upload via Cloudinary).
@@ -196,23 +196,24 @@ The following features are explicitly **excluded** from Postearn (even if TaskPl
 
 ## 13. Engineering Decisions & Open Questions
 
-### Confirmed Engineering Decisions
+### Confirmed Engineering Decisions (Updated in Phase 3)
 1. Desktop-first responsive design; supports mobile and tablet.
-2. Feed is public to authenticated users.
+2. Feed is accessible **only to authenticated users**; unauthenticated visitors visiting `/` or `/feed` are redirected to `/login`.
 3. Passwords are never stored in plain text (`bcrypt`).
 4. Images are uploaded to Cloudinary; MongoDB stores URLs and `publicId`.
 5. Comments are embedded in `Post` documents.
-6. Likes reference `User` ObjectIds inside `Post` documents.
-7. Exactly **two** MongoDB collections (`users` and `posts`).
-8. Users may edit or delete only their own posts.
-9. Like and comment updates reflect immediately in the frontend.
+6. A comment may be deleted by **its author OR the owner of the parent post**.
+7. A post must contain **text, an image, or both** — neither may be empty simultaneously.
+8. Likes reference `User` ObjectIds inside `Post` documents.
+9. Exactly **two** MongoDB collections (`users` and `posts`).
+10. Users may edit or delete only their own posts.
+11. Authentication uses **JWT stored in HttpOnly cookies** (never `localStorage` or `sessionStorage`), with `Secure` in production, explicit CORS origin (never `*`), CSRF/Origin validation, and a planned same-origin `/api` proxy for Vercel → Render.
+12. Frontend uses **JavaScript and JSX only** (no TypeScript).
+13. Styling uses **CSS Modules + global CSS custom properties** (no Tailwind CSS, no unnecessary UI libraries).
+14. Like and comment updates reflect immediately in the frontend.
 
-### Open Questions Requiring Project Owner Confirmation
-1. **TaskPlanet Reference PDF:** Please share or place the 18-screenshot PDF in the workspace (e.g., `reference/`) so visual layout, navigation chrome, tab structure, and color palette can be aligned accurately.
-2. **Styling Library:** Confirm **Plain CSS / CSS Modules** vs **Material UI (MUI)** (Tailwind is prohibited).
-3. **Unauthenticated Feed Access:** Engineering Decision #3 states *"The feed is public to authenticated users."* Confirm that unauthenticated visitors hitting `/` should be redirected to `/login` (no anonymous feed preview).
-4. **Post Content Rule:** Can a post be **image-only** (no text) or **text-only** (no image), or is text always required? Recommended default: require *at least one* of `content` or `image`.
-5. **Comment Moderation & Editing:** Should **post authors** be allowed to delete others' comments on their own posts, or only the **comment author**? Should comment editing be supported?
-6. **JWT Storage Strategy:** `Authorization: Bearer <token>` (stored in `localStorage` or memory) vs `HttpOnly; Secure; SameSite=None` cookie across Vercel and Render domains.
-7. **Official Assignment Brief Check:** Confirm there are no extra mandatory criteria from the internship prompt (e.g., specific README requirements, seeded demo credentials, or Swagger/Postman docs).
-8. **Allowed Image Formats & Size:** Confirm JPEG/PNG/WebP (and whether GIF is permitted) with a 5 MB max limit.
+### Remaining Open Questions
+1. **TaskPlanet Reference PDF:** Still missing from workspace; visual styling remains provisional until provided.
+2. **Official Assignment Brief Check:** Confirm there are no extra mandatory criteria from the internship prompt (e.g., seeded demo credentials or Swagger/Postman docs).
+3. **Allowed Image Formats & Size:** Confirm JPEG/PNG/WebP (and whether GIF is permitted) with a 5 MB max limit.
+4. **Comment Editing:** Currently out of scope (create + delete only); confirm if editing is desired later.

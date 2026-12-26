@@ -212,7 +212,7 @@
 ## 9. CSS File Organization (Proposed for Phase 10+)
 
 ```text
-client/src/styles/
+frontend/src/styles/
 ├── tokens.css          # All :root variables from this document
 ├── reset.css           # Minimal modern CSS reset (box-sizing, margin, img max-width)
 ├── global.css          # Base typography, body background, focus-visible ring, scrollbar, utility a11y (.srOnly)

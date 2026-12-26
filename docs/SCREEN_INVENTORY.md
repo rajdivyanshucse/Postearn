@@ -57,7 +57,7 @@
   - On success, store session and redirect to `/feed` (or originally requested protected route).
   - Navigate to `/signup` if user has no account.
 - **Required API Data:**
-  - `POST /api/auth/login` → `{ token, user }` (no prior fetch needed).
+  - `POST /api/auth/login` → sets HttpOnly JWT cookie; returns `{ user }` (no prior fetch needed).
 - **Responsive Behaviour:**
   - **Desktop:** Split card or centered elevated card (`~420px–460px` form width) with optional minimal brand panel beside it.
   - **Tablet:** Centered single card with generous padding.
@@ -82,7 +82,7 @@
   - Submit form; handle server-side conflict messages (409 for duplicate email/username).
   - Redirect to `/feed` on success.
 - **Required API Data:**
-  - `POST /api/auth/register` → `{ token, user }`.
+  - `POST /api/auth/register` → sets HttpOnly JWT cookie; returns `{ user }`.
 - **Responsive Behaviour:**
   - **Desktop:** Centered or split card mirroring Login for visual consistency.
   - **Tablet:** Centered single card.

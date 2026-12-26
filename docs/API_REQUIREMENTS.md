@@ -11,8 +11,8 @@
 - **Content Types:**
   - Standard requests & responses: `application/json`
   - Image upload endpoints (`POST /api/posts`, `PATCH /api/posts/:postId`, `PATCH /api/profiles/me`): `multipart/form-data` (or JSON when no file is attached).
-- **Authentication Header:** `Authorization: Bearer <jwt_token>` (unless `HttpOnly` cookie strategy is selected in Phase 2/6).
-- **CORS:** Restricted to configured frontend origins (`http://localhost:5173` in dev, deployed Vercel URL in production).
+- **Authentication Mechanism:** Signed JWT stored exclusively in an **HttpOnly cookie** (`Secure` in production, `SameSite` policy per [AUTHENTICATION_ARCHITECTURE.md](./AUTHENTICATION_ARCHITECTURE.md)). Never stored in `localStorage` or `sessionStorage`. Frontend uses Axios with `withCredentials: true`, and production uses a same-origin `/api` proxy on Vercel.
+- **CORS:** Restricted to explicit allowed origin(s) from `FRONTEND_URL` (never `*`), with `credentials: true` and Origin validation for state-changing requests.
 
 ### Standard Response Envelopes
 
@@ -87,13 +87,12 @@
     "password": "StrongPassword123"
   }
   ```
-- **Expected Response (`201 Created`):**
+- **Expected Response (`201 Created`):** Sets `Set-Cookie` with HttpOnly signed JWT (token is **not** exposed to JS storage) and returns:
   ```json
   {
     "success": true,
     "message": "Account created successfully",
     "data": {
-      "token": "<jwt>",
       "user": {
         "_id": "660f...",
         "name": "Aarav Sharma",
@@ -122,7 +121,7 @@
     "password": "StrongPassword123"
   }
   ```
-- **Expected Response (`200 OK`):** Same `{ token, user }` payload shape as register (`password` strictly excluded).
+- **Expected Response (`200 OK`):** Sets `Set-Cookie` with HttpOnly signed JWT and returns sanitized `{ user }` payload (`password` and token never exposed to client JS storage).
 - **Possible Errors:**
   - `400 Bad Request` — Missing email or password.
   - `401 Unauthorized` — Invalid email or password (generic `"Invalid email or password"` message to prevent user enumeration).
@@ -138,7 +137,7 @@
 ### `POST /api/auth/logout`
 - **Auth:** Required (or lenient public ack)
 - **Request Body / Params:** None.
-- **Expected Response (`200 OK`):** `{ "success": true, "message": "Logged out successfully" }` (clears cookie if cookie auth is used; with Bearer JWT, client discards token).
+- **Expected Response (`200 OK`):** Clears the HttpOnly auth cookie (matching original `path`, `httpOnly`, `secure`, `sameSite` attributes) and returns `{ "success": true, "message": "Logged out successfully" }`.
 - **Possible Errors:** `500`.
 
 ---
@@ -404,7 +403,7 @@ Using explicit idempotent `POST` (like) and `DELETE` (unlike) endpoints prevents
 - **Possible Errors:** `400` (empty/whitespace text, > 500 chars, invalid postId), `401`, `404` (post not found), `409` (duplicate rapid submission rejected if guard triggers), `500` / `503`.
 
 ### `DELETE /api/posts/:postId/comments/:commentId`
-- **Auth:** Required (**Comment author**; post-owner moderation TBD)
+- **Auth:** Required (**Comment author** OR **parent post owner**)
 - **Path Params:** `postId` (`ObjectId`), `commentId` (`ObjectId`)
 - **Expected Response (`200 OK`):**
   ```json

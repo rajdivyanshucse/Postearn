@@ -42,7 +42,7 @@ flowchart TD
 
 On app boot and every protected API request, the app validates the user's JWT. Invalid or expired tokens clear client session state and redirect cleanly to `/login`.
 
-> **Design Note:** Confirm whether JWT will be transmitted via `Authorization: Bearer <token>` header or `HttpOnly` cookie before Phase 6 (Auth implementation). Diagrams assume Bearer header (common for Vercel ↔ Render cross-origin setups).
+> **Approved Auth Strategy (Phase 3):** JWT is stored strictly in an **HttpOnly cookie** (`Secure` in production, credentialed Axios requests with `withCredentials: true`, explicit CORS origin, CSRF/Origin validation, and same-origin `/api` proxy in production). JWTs are **never** stored in `localStorage` or `sessionStorage`. See [AUTHENTICATION_ARCHITECTURE.md](./AUTHENTICATION_ARCHITECTURE.md).
 
 ```mermaid
 sequenceDiagram
@@ -52,32 +52,28 @@ sequenceDiagram
     participant DB as MongoDB (users)
 
     User->>FE: Opens protected route (/feed)
-    FE->>FE: Read stored JWT
-    alt No token present
-        FE-->>User: Redirect to /login
-    else Token present
-        FE->>API: GET /api/auth/me (Authorization: Bearer JWT)
-        API->>API: Verify JWT signature & expiration
-        alt Token invalid or expired
-            API-->>FE: 401 Unauthorized (TOKEN_EXPIRED / INVALID_TOKEN)
-            FE->>FE: Clear JWT & AuthContext state
-            FE-->>User: Redirect to /login with "Session expired" notice
-        else Token valid
-            API->>DB: findById(decoded.userId).select("-password")
-            alt User missing (deleted/not found)
-                API-->>FE: 401 Unauthorized
-                FE->>FE: Clear JWT & redirect to /login
-            else User found
-                API-->>FE: 200 OK (sanitized user)
-                FE-->>User: Render protected screen
-            end
+    FE->>API: GET /api/auth/me (browser sends HttpOnly cookie automatically)
+    API->>API: Read & verify JWT from HttpOnly cookie
+    alt Cookie missing, invalid, or expired
+        API-->>FE: 401 Unauthorized (AUTH_REQUIRED / TOKEN_EXPIRED / INVALID_TOKEN)
+        FE->>FE: Clear in-memory AuthContext state
+        FE-->>User: Redirect to /login with "Session expired" notice
+    else Token valid
+        API->>DB: findById(decoded.userId).select("-password")
+        alt User missing (deleted/not found)
+            API-->>FE: 401 Unauthorized (clears cookie)
+            FE->>FE: Clear AuthContext & redirect to /login
+        else User found
+            API-->>FE: 200 OK (sanitized user)
+            FE-->>User: Render protected screen
         end
     end
 
     Note over User,FE: Logout Flow
     User->>FE: Clicks Logout
-    FE->>API: POST /api/auth/logout (optional stateless ack)
-    FE->>FE: Clear JWT & cached user state
+    FE->>API: POST /api/auth/logout (withCredentials + Origin check)
+    API-->>FE: 200 OK (Set-Cookie clears HttpOnly auth cookie)
+    FE->>FE: Clear in-memory AuthContext state
     FE-->>User: Redirect to /login
 ```
 

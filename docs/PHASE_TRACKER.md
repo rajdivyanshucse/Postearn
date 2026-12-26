@@ -1,6 +1,6 @@
 # Postearn — 20-Phase Development Tracker
 
-> **Governance Rule:** Only **Phase 2** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 3 until approved by the project owner.
+> **Governance Rule:** Only **Phase 3** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 4 until approved by the project owner.
 
 ---
 
@@ -20,8 +20,8 @@
 | Phase | Phase Name | Key Scope & Deliverables | Verification Gate | Status |
 | :-: | :--- | :--- | :--- | :---: |
 | **1** | **Project Discovery & Requirement Analysis** | Repo inspection, TaskPlanet reference check, 7 specification docs (`PROJECT_REQUIREMENTS`, `SCREEN_INVENTORY`, `USER_FLOWS`, `DATABASE_REQUIREMENTS`, `API_REQUIREMENTS`, `ACCEPTANCE_CRITERIA`, `PHASE_TRACKER`) | Approved by project owner (subject to final document & PDF verification) | **Complete** *(subject to final doc verification)* |
-| **2** | **UI/UX Architecture & Design System** | TaskPlanet PDF check, CSS Modules + global CSS tokens, 17 component specs, 13 screen layouts, responsive matrix, design decisions | All 5 design docs reviewed; PDF reference & provisional assumptions confirmed by owner | **In Progress** |
-| **3** | Backend Project Initialization | Initialize Node.js + Express app (`server/`), JS ES6+, core middleware (`cors`, `helmet`, JSON parser), error handler, `/api/health` | Server starts cleanly; `/api/health` returns expected JSON | Not Started |
+| **2** | **UI/UX Architecture & Design System** | TaskPlanet PDF check, CSS Modules + global CSS tokens, 17 component specs, 13 screen layouts, responsive matrix, design decisions | Approved by project owner (PDF visual check remains provisional if later added) | **Complete** |
+| **3** | **Project Architecture & Environment Setup** | `frontend/` (React+Vite JSX, Router, Axios, CSS Modules) & `backend/` (Express, middleware, `/api/health`, Cloudinary config), `.gitignore`, `.env.example`, `README.md`, 4 architecture docs, Phase 1–2 doc updates | Deps installed, `/api/health` verified, frontend dev & prod build verified, Git checks clean | **In Progress** |
 | **4** | Database Connection & Mongoose Models | Connect MongoDB Atlas; define strictly 2 models (`User`, `Post` with embedded `comments` & `likes`), validation rules, unique indexes | Atlas connected; verified exactly 2 collections exist | Not Started |
 | **5** | Backend Validation, Security & Upload Middleware | Request validation helpers, ObjectId checks, centralized error mapping, `multer` MIME/size guards, Cloudinary service wrapper, rate limiting | Invalid payloads, bad MIME, oversized files rejected properly | Not Started |
 | **6** | Authentication API (Register, Login, JWT, Logout) | `bcrypt` hashing, JWT signing/verification middleware, `/api/auth/*` endpoints, duplicate email/username handling | Auth endpoints tested (happy paths + EC-02, EC-03, EC-04) | Not Started |
@@ -60,5 +60,15 @@
   - Confirmed styling approach: **CSS Modules + global CSS custom properties** (zero Tailwind, zero TypeScript, zero unnecessary UI frameworks).
   - Authored `docs/DESIGN_SYSTEM.md`, `docs/COMPONENT_SPECIFICATIONS.md`, `docs/SCREEN_LAYOUTS.md`, `docs/RESPONSIVE_DESIGN.md`, and `docs/DESIGN_DECISIONS.md`.
 - **Pending to close Phase 2:**
-  - Project owner review & approval of Phase 2 design docs.
-  - Optional reconciliation once `reference/taskplanet-social-reference.pdf` is supplied.
+  - Optional visual reconciliation if `reference/taskplanet-social-reference.pdf` is later added.
+
+## Phase 3 Progress Log
+
+- **Started:** 2026-12-26
+- **Completed in Phase 3 (pending owner verification):**
+  - Updated prior Phase 1 & Phase 2 docs with all 7 approved engineering decisions.
+  - Scaffolded independent `frontend/` and `backend/` packages following approved structure.
+  - Configured `.gitignore`, `.env.example` templates, `README.md`, `docs/PROJECT_ARCHITECTURE.md`, `docs/ENVIRONMENT_SETUP.md`, `docs/AUTHENTICATION_ARCHITECTURE.md`, and `docs/DEPLOYMENT_ARCHITECTURE.md`.
+  - Set up Express foundation (`helmet`, explicit `cors`, `cookie-parser`, `express-rate-limit`, centralized error handler, `GET /api/health`) and React/Vite foundation (`react-router-dom`, credentialed Axios instance, global CSS + CSS Modules placeholder shell).
+- **Pending to close Phase 3:**
+  - Project owner review & approval of Phase 3 deliverables.

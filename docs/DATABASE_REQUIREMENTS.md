@@ -96,7 +96,7 @@ erDiagram
 | :--- | :--- | :---: | :---: | :---: | :--- | :--- |
 | `_id` | `ObjectId` | Auto | Generated | Yes (PK) | Valid MongoDB ObjectId | Primary key |
 | `author` | `ObjectId` | Yes | — | No | Valid `ObjectId` referencing an existing `User` | `ref: 'User'`; immutable after creation |
-| `content` | `String` | Conditional* | `""` | No | Trimmed; max `1000` chars (TBD confirmation); **at least one of `content` or `image.url` must be non-empty** | Main post text body |
+| `content` | `String` | Conditional* | `""` | No | Trimmed; max `1000` chars; **approved rule: a post must contain text, an image, or both (neither may be empty simultaneously)** | Main post text body |
 | `image` | `Object` (`{ url, publicId }`) | Conditional* | `{ url: "", publicId: "" }` (or `null`) | No | Single image per post; uploaded file validated for allowed MIME types (`image/jpeg`, `image/png`, `image/webp`) and max `5 MB` before Cloudinary upload; `url` must be valid HTTPS URL | Cloudinary asset metadata only |
 | `likes` | `[ObjectId]` | No | `[]` | No | Valid `ObjectId` elements; duplicates prevented atomically with `$addToSet` / `$pull` | `ref: 'User'` — users who liked the post |
 | `comments` | `[CommentSubdoc]` | No | `[]` | No | Embedded subdocument array (see structure below) | Embedded directly inside `Post` |
