@@ -1,6 +1,6 @@
 # Postearn — 20-Phase Development Tracker
 
-> **Governance Rule:** Only **Phase 3** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 4 until approved by the project owner.
+> **Governance Rule:** Only **Phase 4** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 5 until approved by the project owner.
 
 ---
 
@@ -21,8 +21,8 @@
 | :-: | :--- | :--- | :--- | :---: |
 | **1** | **Project Discovery & Requirement Analysis** | Repo inspection, TaskPlanet reference check, 7 specification docs (`PROJECT_REQUIREMENTS`, `SCREEN_INVENTORY`, `USER_FLOWS`, `DATABASE_REQUIREMENTS`, `API_REQUIREMENTS`, `ACCEPTANCE_CRITERIA`, `PHASE_TRACKER`) | Approved by project owner (subject to final document & PDF verification) | **Complete** *(subject to final doc verification)* |
 | **2** | **UI/UX Architecture & Design System** | TaskPlanet PDF check, CSS Modules + global CSS tokens, 17 component specs, 13 screen layouts, responsive matrix, design decisions | Approved by project owner (PDF visual check remains provisional if later added) | **Complete** |
-| **3** | **Project Architecture & Environment Setup** | `frontend/` (React+Vite JSX, Router, Axios, CSS Modules) & `backend/` (Express, middleware, `/api/health`, Cloudinary config), `.gitignore`, `.env.example`, `README.md`, 4 architecture docs, Phase 1–2 doc updates | Deps installed, `/api/health` verified, frontend dev & prod build verified, Git checks clean | **In Progress** |
-| **4** | Database Connection & Mongoose Models | Connect MongoDB Atlas; define strictly 2 models (`User`, `Post` with embedded `comments` & `likes`), validation rules, unique indexes | Atlas connected; verified exactly 2 collections exist | Not Started |
+| **3** | **Project Architecture & Environment Setup** | `frontend/` (React+Vite JSX, Router, Axios, CSS Modules) & `backend/` (Express, middleware, `/api/health`, Cloudinary config), `.gitignore`, `.env.example`, `README.md`, 4 architecture docs, Phase 1–2 doc updates | Approved by project owner (deps installed, `/api/health` & prod build verified) | **Complete** |
+| **4** | **Database Connection & Mongoose Models** | Upgrade `mongoose@9` & `bcrypt@6`, `db.js` connection & fail-safe startup, strictly 2 models (`User`, `Post` with embedded `comments` & `likes`), indexes, `node:test` suite, 3 DB docs | 21/21 unit/schema tests passed; `npm audit --omit=dev` clean (`0` vulns); live Atlas test pending URI | **In Progress** |
 | **5** | Backend Validation, Security & Upload Middleware | Request validation helpers, ObjectId checks, centralized error mapping, `multer` MIME/size guards, Cloudinary service wrapper, rate limiting | Invalid payloads, bad MIME, oversized files rejected properly | Not Started |
 | **6** | Authentication API (Register, Login, JWT, Logout) | `bcrypt` hashing, JWT signing/verification middleware, `/api/auth/*` endpoints, duplicate email/username handling | Auth endpoints tested (happy paths + EC-02, EC-03, EC-04) | Not Started |
 | **7** | Posts CRUD & Cloudinary Image Upload API | `POST/GET/PATCH/DELETE /api/posts`, owner-only auth checks, image upload/replacement/cleanup compensating logic | CRUD tested including EC-01, EC-05, EC-07 & Cloudinary URL storage | Not Started |
@@ -71,4 +71,17 @@
   - Configured `.gitignore`, `.env.example` templates, `README.md`, `docs/PROJECT_ARCHITECTURE.md`, `docs/ENVIRONMENT_SETUP.md`, `docs/AUTHENTICATION_ARCHITECTURE.md`, and `docs/DEPLOYMENT_ARCHITECTURE.md`.
   - Set up Express foundation (`helmet`, explicit `cors`, `cookie-parser`, `express-rate-limit`, centralized error handler, `GET /api/health`) and React/Vite foundation (`react-router-dom`, credentialed Axios instance, global CSS + CSS Modules placeholder shell).
 - **Pending to close Phase 3:**
-  - Project owner review & approval of Phase 3 deliverables.
+  - Closed / approved by project owner to proceed to Phase 4.
+
+## Phase 4 Progress Log
+
+- **Started:** 2026-12-26
+- **Completed in Phase 4 (pending owner verification):**
+  - Remediated backend advisories: upgraded `mongoose` (`8.24.15` → `9.13.6`, `mongodb` → `7.9.1`) and `bcrypt` (`5.1.1` → `6.0.0`). Production audit (`npm audit --omit=dev`) reduced from 7 vulnerabilities (3 critical, 2 high, 2 moderate) to **0 vulnerabilities**; 2 dev-only moderate findings remain in `nodemon`/`minimatch`.
+  - Implemented `backend/src/config/db.js` with connection reuse, fail-safe error handling, sanitized logging, and graceful shutdown wired into `server.js` and `healthRoutes.js`.
+  - Implemented strictly 2 models: `backend/src/models/User.js` (`users`) and `backend/src/models/Post.js` (`posts`, embedded comments, empty-post `pre('validate')` rule).
+  - Added and passed 21/21 `node:test` tests in `backend/tests/database.test.js`.
+  - Authored `docs/DATABASE_SCHEMA.md`, `docs/DATABASE_INDEXES.md`, and `docs/DATABASE_SETUP.md`.
+- **Pending to close Phase 4:**
+  - Project owner review & approval.
+  - Live MongoDB Atlas connection & physical index verification once `backend/.env` is configured with a real `MONGODB_URI`.
