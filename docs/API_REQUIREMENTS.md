@@ -213,12 +213,13 @@
         "profileImage": { "url": "https://res.cloudinary.com/..." },
         "followersCount": 14,
         "followingCount": 8,
+        "isFollowing": true,
         "createdAt": "2026-12-20T10:00:00.000Z"
       }
     }
   }
   ```
-  *(Never returns `password`, `email`, `followers[]`, `following[]`, or `profileImage.publicId`.)*
+  *(Own profile returns `isFollowing: false`. Never returns `password`, `email`, `followers[]`, `following[]`, or `profileImage.publicId`.)*
 - **Possible Errors:** `400 INVALID_USERNAME`, `401`, `404 USER_NOT_FOUND`, `500`.
 
 ### `PATCH /api/profiles/me`
@@ -452,14 +453,17 @@ Using explicit idempotent `POST` (like) and `DELETE` (unlike) endpoints prevents
 
 ## 9. Follow / Unfollow Endpoints
 
-### `POST /api/users/:id/follow`
-- **Auth:** Required
-- **Path Params:** `id` (target user `ObjectId`)
-- **Implementation Rule:** Reject if `id === req.user.id` (`400 SELF_FOLLOW_NOT_ALLOWED`). Use MongoDB transaction with `$addToSet` on both `currentUser.following` and `targetUser.followers`.
+> **Phase 14 Implemented:** Updates both `currentUser.following` and `targetUser.followers` inside a MongoDB ACID transaction (with exact compensating rollback strictly for standalone MongoDB instances where `code === 20`). Rejects non-empty request bodies (`400 UNSUPPORTED_FOLLOW_FIELD`).
+
+### `POST /api/users/:userId/follow`
+- **Auth:** Required (`validateOrigin`, `verifyCsrfToken`, `requireAuth`)
+- **Path Params:** `userId` (target user `ObjectId`)
+- **Rules:** Rejects self-follow (`400 SELF_FOLLOW_NOT_ALLOWED`), non-empty body (`400 UNSUPPORTED_FOLLOW_FIELD`), invalid ID (`400 INVALID_ID`), and missing target user (`404 USER_NOT_FOUND`). Idempotent via `$addToSet`.
 - **Expected Response (`200 OK`):**
   ```json
   {
     "success": true,
+    "message": "User followed successfully.",
     "data": {
       "targetUserId": "6610...",
       "isFollowing": true,
@@ -469,16 +473,17 @@ Using explicit idempotent `POST` (like) and `DELETE` (unlike) endpoints prevents
   }
   ```
   *(Where `followersCount` is target user's updated count and `followingCount` is current user's updated count.)*
-- **Possible Errors:** `400` (invalid ID or self-follow), `401`, `404` (target user not found), `500` / `503`.
+- **Possible Errors:** `400 INVALID_ID` / `SELF_FOLLOW_NOT_ALLOWED` / `UNSUPPORTED_FOLLOW_FIELD`, `401 AUTH_REQUIRED`, `403 UNTRUSTED_ORIGIN` / `INVALID_CSRF_TOKEN`, `404 USER_NOT_FOUND`, `500`.
 
-### `DELETE /api/users/:id/follow`
-- **Auth:** Required
-- **Path Params:** `id` (target user `ObjectId`)
-- **Implementation Rule:** Reject if `id === req.user.id` (`400`). Use MongoDB transaction with `$pull` on both `currentUser.following` and `targetUser.followers`.
+### `DELETE /api/users/:userId/follow`
+- **Auth:** Required (`validateOrigin`, `verifyCsrfToken`, `requireAuth`)
+- **Path Params:** `userId` (target user `ObjectId`)
+- **Rules:** Same guards as `POST`; idempotent via `$pull`.
 - **Expected Response (`200 OK`):**
   ```json
   {
     "success": true,
+    "message": "User unfollowed successfully.",
     "data": {
       "targetUserId": "6610...",
       "isFollowing": false,
@@ -487,21 +492,33 @@ Using explicit idempotent `POST` (like) and `DELETE` (unlike) endpoints prevents
     }
   }
   ```
-- **Possible Errors:** `400`, `401`, `404` (target user not found), `500` / `503`.
+- **Possible Errors:** `400`, `401`, `403`, `404 USER_NOT_FOUND`, `500`.
 
-### `GET /api/users/:id/followers`
-- **Auth:** Required
-- **Path Params:** `id` (`ObjectId`)
-- **Query Params:** `page` (default `1`), `limit` (default `20`, max `50`)
-- **Expected Response (`200 OK`):** Paginated list of follower user cards (`_id`, `name`, `username`, `bio`, `profileImage`, `isFollowing`).
-- **Possible Errors:** `400`, `401`, `404` (user not found), `500` / `503`.
+### `GET /api/users/:userId/followers`
+- **Auth:** Required (`requireAuth`)
+- **Path Params:** `userId` (`ObjectId`)
+- **Query Params:** `page` (default `1`), `limit` (default `10`, max `20`)
+- **Implementation:** Bounded `$slice: [skip, limit + 1]` + single batched `User.find({ _id: { $in: pageIds } }).select('name username profileImage.url')`.
+- **Expected Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "users": [
+        { "_id": "660f...", "name": "Aarav Sharma", "username": "aarav_s", "profileImage": { "url": "" } }
+      ],
+      "pagination": { "page": 1, "limit": 10, "hasMore": false }
+    }
+  }
+  ```
+- **Possible Errors:** `400 INVALID_ID` / `INVALID_PAGE` / `INVALID_LIMIT`, `401 AUTH_REQUIRED`, `404 USER_NOT_FOUND`, `500`.
 
-### `GET /api/users/:id/following`
-- **Auth:** Required
-- **Path Params:** `id` (`ObjectId`)
-- **Query Params:** `page` (default `1`), `limit` (default `20`, max `50`)
-- **Expected Response (`200 OK`):** Paginated list of followed user cards (`_id`, `name`, `username`, `bio`, `profileImage`, `isFollowing`).
-- **Possible Errors:** `400`, `401`, `404` (user not found), `500` / `503`.
+### `GET /api/users/:userId/following`
+- **Auth:** Required (`requireAuth`)
+- **Path Params:** `userId` (`ObjectId`)
+- **Query Params:** `page` (default `1`), `limit` (default `10`, max `20`)
+- **Expected Response (`200 OK`):** Same envelope as `GET /api/users/:userId/followers`.
+- **Possible Errors:** `400 INVALID_ID` / `INVALID_PAGE` / `INVALID_LIMIT`, `401 AUTH_REQUIRED`, `404 USER_NOT_FOUND`, `500`.
 
 ---
 

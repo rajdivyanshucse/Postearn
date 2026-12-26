@@ -1,10 +1,19 @@
 import User from '../models/User.js';
 import AppError from '../utils/appError.js';
 
-export const serializePublicProfile = (user) => {
+export const serializePublicProfile = (user, viewerId = null) => {
   if (!user) {
     return null;
   }
+
+  const followersArray = Array.isArray(user.followers) ? user.followers : [];
+  const followingArray = Array.isArray(user.following) ? user.following : [];
+  const viewerIdStr = viewerId ? String(viewerId) : '';
+  const isSelf = Boolean(viewerIdStr && user._id.toString() === viewerIdStr);
+  const isFollowing =
+    viewerIdStr && !isSelf
+      ? followersArray.some((id) => id && id.toString() === viewerIdStr)
+      : false;
 
   return {
     _id: user._id.toString(),
@@ -14,13 +23,14 @@ export const serializePublicProfile = (user) => {
     profileImage: {
       url: user.profileImage?.url || '',
     },
-    followersCount: Array.isArray(user.followers) ? user.followers.length : 0,
-    followingCount: Array.isArray(user.following) ? user.following.length : 0,
+    followersCount: followersArray.length,
+    followingCount: followingArray.length,
+    isFollowing,
     createdAt: user.createdAt,
   };
 };
 
-export const getProfileByUsername = async (normalizedUsername) => {
+export const getProfileByUsername = async (normalizedUsername, viewerId = null) => {
   const user = await User.findOne({ username: normalizedUsername }).select(
     'name username bio profileImage.url followers following createdAt'
   );
@@ -29,7 +39,7 @@ export const getProfileByUsername = async (normalizedUsername) => {
     throw new AppError('User profile not found.', 404, 'USER_NOT_FOUND');
   }
 
-  return serializePublicProfile(user);
+  return serializePublicProfile(user, viewerId);
 };
 
 export const getOwnProfile = async (userId) => {

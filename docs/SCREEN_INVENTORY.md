@@ -200,7 +200,7 @@
 ---
 
 ### 7. User Profile (`/profile/:username`)
-> **Phase 7 Implementation Note:** Displays avatar (or default initials), name, `@username`, bio, follower/following counts, joined date, `Edit Profile` button **only** on own profile, and a clean Posts placeholder. Follow/unfollow and post queries are deferred to later phases.
+> **Phase 14 Implementation Note:** Displays avatar (or default initials), name, `@username`, bio, **clickable** follower/following counts opening `FollowListModal`, joined date, `Edit Profile` button **only** on own profile, `Follow`/`Following` button **only** on other users' profiles (server-confirmed updates + duplicate-click lock), and a clean Posts placeholder. Post queries remain deferred.
 - **Purpose:** Display a user's public identity, social stats, follow status, and authored posts.
 - **Main Components:**
   - Profile header card:
@@ -254,6 +254,7 @@
 ---
 
 ### 9. Followers List (`/profile/:username/followers`)
+> **Phase 14 Implementation Note:** Implemented as an accessible modal (`FollowListModal`) opened by clicking the `Followers` count on `/profile/:username`, backed by `GET /api/users/:userId/followers?page=1&limit=10` (bounded `$slice` pagination, avatar initials fallback, profile navigation, error/retry, empty state, and `Load More`).
 - **Purpose:** Display all accounts currently following the selected user.
 - **Main Components:**
   - Header with back link to `/profile/:username`, profile name, and `Followers (count)` title
@@ -277,6 +278,7 @@
 ---
 
 ### 10. Following List (`/profile/:username/following`)
+> **Phase 14 Implementation Note:** Implemented as an accessible modal (`FollowListModal`) opened by clicking the `Following` count on `/profile/:username`, backed by `GET /api/users/:userId/following?page=1&limit=10`.
 - **Purpose:** Display all accounts the selected user is currently following.
 - **Main Components:**
   - Header with back link to `/profile/:username`, profile name, and `Following (count)` title

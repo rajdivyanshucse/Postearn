@@ -1,21 +1,28 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getProfileByUsername } from '../services/profileService.js';
+import { followUserRequest, unfollowUserRequest } from '../services/followService.js';
 import { extractApiError } from '../services/api.js';
 import { formatJoinedDate, getInitials } from '../utils/profileValidation.js';
 import LoadingScreen from '../components/common/LoadingScreen.jsx';
+import FollowListModal from '../components/profile/FollowListModal.jsx';
 import styles from './Profile.module.css';
 
 export default function Profile() {
   const { username } = useParams();
   const location = useLocation();
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, refreshUser } = useAuth();
 
   const [profile, setProfile] = useState(null);
   const [status, setStatus] = useState('loading'); // 'loading' | 'ready' | 'not_found' | 'error'
   const [errorMessage, setErrorMessage] = useState('');
   const [imageError, setImageError] = useState(false);
+
+  const [isFollowPending, setIsFollowPending] = useState(false);
+  const [followError, setFollowError] = useState('');
+  const [activeListModal, setActiveListModal] = useState(null); // null | 'followers' | 'following'
+  const followPendingRef = useRef(false);
 
   const successMessage = location.state?.profileUpdatedMessage || '';
 
@@ -28,6 +35,8 @@ export default function Profile() {
     setStatus('loading');
     setErrorMessage('');
     setImageError(false);
+    setFollowError('');
+    setActiveListModal(null);
 
     try {
       const data = await getProfileByUsername(username);
@@ -93,8 +102,46 @@ export default function Profile() {
   }
 
   const isOwnProfile = Boolean(currentUser?._id && profile?._id && currentUser._id === profile._id);
+  const isFollowing = Boolean(profile?.isFollowing);
   const avatarUrl = profile.profileImage?.url && !imageError ? profile.profileImage.url : '';
   const joinedLabel = formatJoinedDate(profile.createdAt);
+
+  const handleToggleFollow = async () => {
+    if (!profile?._id || isOwnProfile || followPendingRef.current) {
+      return;
+    }
+
+    followPendingRef.current = true;
+    setIsFollowPending(true);
+    setFollowError('');
+
+    try {
+      const data = isFollowing
+        ? await unfollowUserRequest(profile._id)
+        : await followUserRequest(profile._id);
+
+      // Update UI strictly after confirmed server response
+      setProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              isFollowing: typeof data.isFollowing === 'boolean' ? data.isFollowing : !isFollowing,
+              followersCount:
+                typeof data.followersCount === 'number' ? data.followersCount : prev.followersCount,
+            }
+          : prev
+      );
+
+      // Keep authenticated user's own followingCount fresh
+      refreshUser().catch(() => {});
+    } catch (error) {
+      const parsed = extractApiError(error, 'Could not update follow status. Please try again.');
+      setFollowError(parsed.message);
+    } finally {
+      followPendingRef.current = false;
+      setIsFollowPending(false);
+    }
+  };
 
   return (
     <main className={styles.page}>
@@ -130,8 +177,31 @@ export default function Profile() {
               <Link to="/profile/edit" className={styles.editButton}>
                 Edit Profile
               </Link>
-            ) : null}
+            ) : (
+              <button
+                type="button"
+                className={`${styles.followButton} ${isFollowing ? styles.followingButton : ''}`}
+                onClick={handleToggleFollow}
+                disabled={isFollowPending}
+                aria-busy={isFollowPending}
+                aria-pressed={isFollowing}
+              >
+                {isFollowPending
+                  ? isFollowing
+                    ? 'Unfollowing...'
+                    : 'Following...'
+                  : isFollowing
+                    ? 'Following'
+                    : 'Follow'}
+              </button>
+            )}
           </div>
+
+          {followError ? (
+            <p className={styles.followError} role="alert">
+              {followError}
+            </p>
+          ) : null}
 
           <div className={styles.identity}>
             <h1 className={styles.name}>{profile.name}</h1>
@@ -145,14 +215,22 @@ export default function Profile() {
           </div>
 
           <div className={styles.statsRow} aria-label="Profile statistics">
-            <span className={styles.statItem}>
+            <button
+              type="button"
+              className={styles.statButton}
+              onClick={() => setActiveListModal('followers')}
+            >
               <strong className={styles.statValue}>{profile.followersCount ?? 0}</strong>{' '}
               Followers
-            </span>
-            <span className={styles.statItem}>
+            </button>
+            <button
+              type="button"
+              className={styles.statButton}
+              onClick={() => setActiveListModal('following')}
+            >
               <strong className={styles.statValue}>{profile.followingCount ?? 0}</strong>{' '}
               Following
-            </span>
+            </button>
           </div>
         </section>
 
@@ -166,6 +244,15 @@ export default function Profile() {
           </div>
         </section>
       </div>
+
+      {activeListModal ? (
+        <FollowListModal
+          userId={profile._id}
+          profileName={profile.name}
+          listType={activeListModal}
+          onClose={() => setActiveListModal(null)}
+        />
+      ) : null}
     </main>
   );
 }

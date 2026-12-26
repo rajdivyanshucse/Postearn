@@ -65,7 +65,7 @@ describe('Frontend Profile & Edit Profile', () => {
     expect(screen.getByText(/no posts to display yet/i)).toBeInTheDocument();
   });
 
-  it('renders another user profile without Edit Profile button or follow/unfollow controls', async () => {
+  it('renders another user profile without Edit Profile button and with Follow button', async () => {
     vi.spyOn(api, 'get').mockImplementation((url) => {
       if (url === '/auth/me') {
         return Promise.resolve({ data: { success: true, data: { user: currentUser } } });
@@ -86,7 +86,7 @@ describe('Frontend Profile & Edit Profile', () => {
       otherUser.profileImage.url
     );
     expect(screen.queryByRole('link', { name: /edit profile/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /follow/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^follow$/i })).toBeInTheDocument();
   });
 
   it('renders not-found state for missing user and retry state on error', async () => {

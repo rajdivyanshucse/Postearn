@@ -41,7 +41,7 @@ export const updateMyProfile = async (req, res, next) => {
 export const getPublicProfile = async (req, res, next) => {
   try {
     const username = normalizeUsernameParam(req.params.username);
-    const profile = await getProfileByUsername(username);
+    const profile = await getProfileByUsername(username, req.userId);
     res.status(200).json({
       success: true,
       data: {

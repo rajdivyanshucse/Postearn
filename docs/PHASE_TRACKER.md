@@ -1,6 +1,6 @@
 # Postearn — 20-Phase Development Tracker
 
-> **Governance Rule:** Only **Phase 13** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 14 until approved by the project owner.
+> **Governance Rule:** Only **Phase 14** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 15 until approved by the project owner.
 
 ---
 
@@ -31,8 +31,8 @@
 | **10** | **Public Social Feed & Cursor Pagination** | `GET /api/posts` (cursor pagination, `{ createdAt: -1, _id: -1 }` index), `FeedPage`, `PostList`, `PostCard`, Load More + retry, instant prepend on create, tests & docs | Approved by owner (live Atlas & browser QA pending) | **Complete** *(conditional — Atlas/browser pending)* |
 | **11** | **Like & Unlike System** | Atomic `POST/DELETE /api/posts/:postId/like` (`$addToSet`/`$pull`), feed `likeCount`/`isLiked` integration, single-source optimistic UI + rollback in `FeedPage`/`PostCard`, tests & docs | Approved by owner (live Atlas & browser QA pending) | **Complete** *(conditional — Atlas/browser pending)* |
 | **12** | **Comments System** | Embedded `GET/POST/DELETE /api/posts/:postId/comments` (comment-author-only delete, atomic `$push`/`$elemMatch`+`$pull`, bounded `$slice`), `commentCount` on feed, inline `CommentsSection` in `PostCard`/`FeedPage`, tests & docs | Approved by owner (live Atlas & browser QA pending) | **Complete** *(conditional — Atlas/browser pending)* |
-| **13** | **Feed Filtering & Sorting** | `GET /api/posts` server-side `sort` (`newest`/`oldest`/`popular`) & `type` (`all`/`text`/`image`), keyset pagination & sort-aware cursors, `FeedToolbar`, stale-response race guard in `FeedPage`, tests & docs | 91/91 backend tests, 48/48 frontend tests, `vite build` clean; live Atlas & browser QA pending | **In Progress** |
-| **14** | Create Post & Edit Post Screens | Composer with live counters, image picker & preview, validation, upload progress, edit/replace/remove image flows | Text-only, image-only, text+image, edit & EC-01/EC-05 verified | Not Started |
+| **13** | **Feed Filtering & Sorting** | `GET /api/posts` server-side `sort` (`newest`/`oldest`/`popular`) & `type` (`all`/`text`/`image`), keyset pagination & sort-aware cursors, `FeedToolbar`, stale-response race guard in `FeedPage`, tests & docs | Approved by owner (live Atlas & browser QA pending) | **Complete** *(conditional — Atlas/browser pending)* |
+| **14** | **Follow / Unfollow System** | Transactional `POST/DELETE /api/users/:userId/follow` (+ exact standalone compensating fallback), bounded `$slice` `followers`/`following` lists, `isFollowing` on `GET /api/profiles/:username`, `Profile` button & `FollowListModal`, tests & docs | 97/97 backend tests, 53/53 frontend tests, `vite build` clean; live Atlas transaction test & browser QA pending | **In Progress** |
 | **15** | Likes, Comments & Post Detail Screen | Immediate optimistic like/unlike with rollback, Post Comments page, immediate comment append, in-flight lock, delete confirmations | Instant UI updates, rollback, EC-06, EC-08 verified end-to-end | Not Started |
 | **16** | User Profile & Edit Profile Screens | Profile header/stats/posts, Edit Profile form with Cloudinary avatar upload & username conflict handling | Profile edits sync across navbar, profile & authored posts | Not Started |
 | **17** | Follow Graph, Discovery & Search Screens | Followers list, Following list, User Discovery grid, unified debounced Search Results (`All`/`Users`/`Posts`) synced to URL | End-to-end follow counts, lists, discovery & search verified | Not Started |
@@ -173,5 +173,17 @@
   - Verified **91 / 91** backend tests, **48 / 48** frontend tests, clean `vite build` (`7.07s`), `0` prod vulnerabilities in backend and frontend.
   - Authored `docs/FEED_FILTERING_SORTING.md` and `docs/FEED_FILTERING_API_TESTING.md`; updated `API_REQUIREMENTS.md`, `ACCEPTANCE_CRITERIA.md`, `SCREEN_INVENTORY.md`.
 - **Pending to close Phase 13:**
-  - Project owner review & approval.
   - Live MongoDB Atlas aggregation/index verification & interactive browser QA.
+## Phase 14 Progress Log
+
+- **Started:** 2026-12-26
+- **Completed in Phase 14 (pending owner review, live Atlas & browser QA):**
+  - Reused existing `User.followers` and `User.following` with **zero schema changes**, **zero new indexes**, and strictly two collections (`users`, `posts`).
+  - Implemented `followValidators.js`, `followService.js` (MongoDB ACID transaction primary path + exact `returnDocument: 'before'` compensating rollback strictly for standalone `code === 20`), `followController.js`, `userRoutes.js` mounted at `/api/users`.
+  - Added `isFollowing` (relative to `req.userId`) to `GET /api/profiles/:username` (keeping existing `followersCount`/`followingCount` contract).
+  - Integrated server-confirmed `Follow`/`Following` button (suppressed on own profile, duplicate-click lock, `AuthContext` refresh on success) and accessible `FollowListModal` on `Profile.jsx`.
+  - Verified **97 / 97** backend tests, **53 / 53** frontend tests, clean `vite build` (`7.68s`), and `0` prod audit vulnerabilities in backend and frontend.
+  - Authored `docs/FOLLOW_SYSTEM_IMPLEMENTATION.md` and `docs/FOLLOW_SYSTEM_API_TESTING.md`; updated `API_REQUIREMENTS.md`, `ACCEPTANCE_CRITERIA.md`, `SCREEN_INVENTORY.md`.
+- **Pending to close Phase 14:**
+  - Project owner review & approval.
+  - Live MongoDB Atlas ACID transaction verification & interactive browser QA.
