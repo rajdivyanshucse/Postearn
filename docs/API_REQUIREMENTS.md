@@ -280,13 +280,13 @@
 - **Possible Errors:** `400` (invalid ObjectId), `401`, `404` (post not found), `500` / `503`.
 
 ### `POST /api/posts`
-- **Auth:** Required
-- **Content-Type:** `multipart/form-data` (or `application/json` for text-only)
-- **Request Fields:**
-  - `content` (string, trimmed, max `1000` chars; required if no `image`)
-  - `image` (optional file: JPEG/PNG/WebP, max `5 MB`; required if `content` is empty)
-- **Expected Response (`201 Created`):** Newly created post object (populated `author`, `likesCount: 0`, `commentsCount: 0`, `hasLiked: false`, `isOwner: true`).
-- **Possible Errors:** `400` (empty post or text too long), `401`, `413` (file > 5 MB), `415` (unsupported image MIME type), `502` (Cloudinary upload failure), `500` / `503`.
+> **Phase 8 Implementation Note:** Currently accepts **text-only JSON** (`{ "content": "..." }`). Image uploads (`multipart/form-data` + Cloudinary) are deferred to **Phase 9**. Public feed (`GET /api/posts`) is deferred to **Phase 10**.
+- **Auth:** Required (`validateOrigin`, `verifyCsrfToken`, `requireAuth`)
+- **Content-Type:** `application/json`
+- **Allowed Request Field (strict allowlist):**
+  - `content` (string, trimmed, non-empty, max `1000` chars). Rejects any injected `author`, `userId`, `likes`, `comments`, `image`, or timestamp fields (`400 UNSUPPORTED_POST_FIELD`).
+- **Expected Response (`201 Created`):** Newly created post with `_id`, `content`, safe `author` (`_id`, `name`, `username`, `profileImage.url`), `likes: []`, `comments: []`, and `createdAt`.
+- **Possible Errors:** `400 VALIDATION_ERROR` / `UNSUPPORTED_POST_FIELD`, `401 AUTH_REQUIRED`, `403 UNTRUSTED_ORIGIN` / `INVALID_CSRF_TOKEN`, `500`.
 
 ### `PATCH /api/posts/:postId`
 - **Auth:** Required (**Owner only**)

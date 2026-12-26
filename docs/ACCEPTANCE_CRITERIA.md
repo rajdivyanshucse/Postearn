@@ -22,8 +22,8 @@
 - **AC-FEED-04 (Empty & Error States):** Empty feed displays a friendly prompt with a Create Post CTA. Network/API failures display an error banner with a working Retry action.
 
 ### 1.3 Post Creation & Image Upload (`AC-POST`)
-- **AC-POST-01 (Text-Only Post):** Submitting trimmed non-empty text (up to `1000` chars) creates a post in `posts` (`201 Created`) and displays it at the top of `/feed`.
-- **AC-POST-02 (Image-Only & Text+Image Post):** Uploading a valid image (JPEG, PNG, or WebP, `<= 5 MB`) with or without text stores the asset on Cloudinary, persists only `{ url, publicId }` in MongoDB, and renders the image immediately in the feed.
+- **AC-POST-01 (Text-Only Post — Phase 8):** Submitting trimmed non-empty text (`1–1000` chars) via `POST /api/posts` (with `validateOrigin`, `verifyCsrfToken`, `requireAuth`) creates a post in `posts` (`201 Created`), derives `author` exclusively from `req.userId`, rejects any injected fields (`author`, `userId`, `likes`, `comments`, `image`, timestamps), and displays the returned post in the temporary `"Recently created"` section.
+- **AC-POST-02 (Image-Only & Text+Image Post — Deferred to Phase 9):** Uploading a valid image (JPEG, PNG, or WebP, `<= 5 MB`) with or without text stores the asset on Cloudinary, persists only `{ url, publicId }` in MongoDB, and renders the image immediately in the feed.
 - **AC-POST-03 (Double-Submit Prevention):** The Publish button disables immediately on click and remains disabled until the request resolves or fails.
 
 ### 1.4 Edit & Delete Post (`AC-MANAGE`)

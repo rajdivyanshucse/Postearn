@@ -1,6 +1,6 @@
 # Postearn — 20-Phase Development Tracker
 
-> **Governance Rule:** Only **Phase 7** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 8 until approved by the project owner.
+> **Governance Rule:** Only **Phase 8** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 9 until approved by the project owner.
 
 ---
 
@@ -25,8 +25,8 @@
 | **4** | **Database Connection & Mongoose Models** | Upgrade `mongoose@9` & `bcrypt@6`, `db.js` connection & fail-safe startup, strictly 2 models (`User`, `Post` with embedded `comments` & `likes`), indexes, `node:test` suite, 3 DB docs | Conditionally approved by owner (live Atlas test pending `MONGODB_URI`) | **Complete** *(conditional — live Atlas pending)* |
 | **5** | **Backend Authentication System** | Register, Login (email/username), `/me`, Logout, HttpOnly JWT cookies, `bcrypt` hashing, `validateOrigin` + double-submit CSRF, rate limiting, `authMiddleware`, centralized error handling, auth test suite | Conditionally approved by owner (live Atlas integration pending `MONGODB_URI`) | **Complete** *(conditional — live Atlas pending)* |
 | **6** | **Frontend Authentication System** | Login, Signup, `AuthContext`, CSRF Axios interceptor, `ProtectedRoute`, `GuestRoute`, `AuthLayout`, `PasswordInput`, `LoadingScreen`, `FeedPlaceholder`, Vitest suite (13 tests), build & docs | Conditionally approved by owner (manual browser & live Atlas E2E pending) | **Complete** *(conditional — browser/Atlas pending)* |
-| **7** | **User Profile Management** | `GET /api/profiles/me`, `GET /api/profiles/:username`, `PATCH /api/profiles/me` (strict allowlist), `Profile` & `EditProfile` pages, backend/frontend tests, docs | 47/47 backend tests, 21/21 frontend tests, `vite build` clean; live Atlas & browser QA pending | **In Progress** |
-| **8** | Likes & Embedded Comments API | Idempotent `POST/DELETE /api/posts/:postId/like` (`$addToSet`/`$pull`), `GET/POST/DELETE` embedded comments, rapid duplicate guard | Verified atomic likes (EC-06) & duplicate comment protection (EC-08) | Not Started |
+| **7** | **User Profile Management** | `GET /api/profiles/me`, `GET /api/profiles/:username`, `PATCH /api/profiles/me` (strict allowlist), `Profile` & `EditProfile` pages, backend/frontend tests, docs | Approved by owner (live Atlas & browser QA pending) | **Complete** *(conditional — live Atlas/browser QA pending)* |
+| **8** | **Post Creation System (Text Posts)** | `POST /api/posts` (strict allowlist, `req.userId` author, CSRF/Origin), reusable `PostComposer`, temporary `"Recently created"` section on `FeedPlaceholder`, tests & docs (image uploads → Phase 9, public feed → Phase 10) | 54/54 backend tests, 26/26 frontend tests, `vite build` clean; live Atlas & browser QA pending | **In Progress** |
 | **9** | Profiles, Follow/Unfollow & Search API | `/api/profiles/*`, `/api/users/*`, transactional follow/unfollow, followers/following lists, discovery, escaped-regex `/api/search` | Verified self-follow block, EC-09, pagination & search edge cases | Not Started |
 | **10** | Frontend Project Initialization & Routing | Initialize React + Vite (`client/`, JS/JSX only, no TS/Tailwind), router with all 13 routes, Not Found page, API client wrapper | Dev server builds/runs cleanly; zero TS/Tailwind dependencies | Not Started |
 | **11** | Layout Shell, Theme & Reusable UI Components | Desktop-first responsive shell (navbar, sidebars, mobile bottom nav), styling tokens, buttons, inputs, modals, skeletons, toasts | Responsive shell verified at `1440px`, `768px`, `375px` | Not Started |
@@ -108,6 +108,15 @@
   - Implemented frontend `profileValidation.js`, `profileService.js`, `Profile.jsx`, `EditProfile.jsx`, CSS Modules, and registered `/profile/edit` before `/profile/:username` in `App.jsx` (plus link from `FeedPlaceholder.jsx`).
   - Verified **47 / 47** backend tests (`node:test`), **21 / 21** frontend tests (`vitest`), and clean `vite build` (`5.25s`).
   - Authored `docs/PROFILE_IMPLEMENTATION.md` and `docs/PROFILE_API_TESTING.md`; updated `API_REQUIREMENTS.md`, `SCREEN_INVENTORY.md`, `ACCEPTANCE_CRITERIA.md`.
-- **Pending to close Phase 7:**
+## Phase 8 Progress Log
+
+- **Started:** 2026-12-26
+- **Completed in Phase 8 (pending owner review, manual browser check & live Atlas E2E):**
+  - Implemented backend `postValidators.js`, `postService.js`, `postController.js`, `postRoutes.js` mounted at `/api/posts` (`POST /api/posts` text-only, strict allowlist, CSRF + Origin + `requireAuth`, `req.userId` author).
+  - Implemented frontend `postValidation.js`, `postService.js`, `PostComposer.jsx` + CSS Module, integrated into `FeedPlaceholder.jsx` with temporary `"Recently created"` section using actual API response.
+  - Deferred image uploads/Cloudinary to **Phase 9** and public feed (`GET /api/posts`) to **Phase 10**.
+  - Verified **54 / 54** backend tests, **26 / 26** frontend tests, and clean `vite build` (`6.54s`).
+  - Authored `docs/POST_CREATION_IMPLEMENTATION.md` and `docs/POST_CREATION_API_TESTING.md`; updated `API_REQUIREMENTS.md`, `ACCEPTANCE_CRITERIA.md`, `SCREEN_INVENTORY.md`.
+- **Pending to close Phase 8:**
   - Project owner review & approval.
-  - Manual browser visual/responsive check & live Atlas integration verification.
+  - Manual browser visual/responsive check & live Atlas persistence verification.
