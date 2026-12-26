@@ -1,6 +1,6 @@
 # Postearn — 20-Phase Development Tracker
 
-> **Governance Rule:** Only **Phase 11** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 12 until approved by the project owner.
+> **Governance Rule:** Only **Phase 12** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 13 until approved by the project owner.
 
 ---
 
@@ -29,8 +29,8 @@
 | **8** | **Post Creation System (Text Posts)** | `POST /api/posts` (strict allowlist, `req.userId` author, CSRF/Origin), reusable `PostComposer`, temporary `"Recently created"` section on `FeedPlaceholder`, tests & docs | Approved by owner (live Atlas & browser QA pending) | **Complete** *(conditional — live Atlas/browser QA pending)* |
 | **9** | **Image Upload & Cloudinary Integration** | `multer` memory storage, JPEG/PNG/WebP magic-byte check (`5 MB`), backend Cloudinary SDK upload + compensating cleanup, text/image/both `POST /api/posts`, `PostComposer` preview/revoke, tests & docs | Approved by owner (real Cloudinary & Atlas E2E pending) | **Complete** *(conditional — Cloudinary/Atlas pending)* |
 | **10** | **Public Social Feed & Cursor Pagination** | `GET /api/posts` (cursor pagination, `{ createdAt: -1, _id: -1 }` index), `FeedPage`, `PostList`, `PostCard`, Load More + retry, instant prepend on create, tests & docs | Approved by owner (live Atlas & browser QA pending) | **Complete** *(conditional — Atlas/browser pending)* |
-| **11** | **Like & Unlike System** | Atomic `POST/DELETE /api/posts/:postId/like` (`$addToSet`/`$pull`), feed `likeCount`/`isLiked` integration, single-source optimistic UI + rollback in `FeedPage`/`PostCard`, tests & docs | 76/76 backend tests, 39/39 frontend tests, `vite build` clean; live Atlas & browser QA pending | **In Progress** |
-| **12** | Frontend Authentication & Session Management | Login & Signup screens, AuthContext, Protected/Guest route guards, JWT persistence, session-expiry redirect interceptor | Full register/login/reload/logout/expired-token flow verified | Not Started |
+| **11** | **Like & Unlike System** | Atomic `POST/DELETE /api/posts/:postId/like` (`$addToSet`/`$pull`), feed `likeCount`/`isLiked` integration, single-source optimistic UI + rollback in `FeedPage`/`PostCard`, tests & docs | Approved by owner (live Atlas & browser QA pending) | **Complete** *(conditional — Atlas/browser pending)* |
+| **12** | **Comments System** | Embedded `GET/POST/DELETE /api/posts/:postId/comments` (comment-author-only delete, atomic `$push`/`$elemMatch`+`$pull`, bounded `$slice`), `commentCount` on feed, inline `CommentsSection` in `PostCard`/`FeedPage`, tests & docs | 83/83 backend tests, 43/43 frontend tests, `vite build` clean; live Atlas & browser QA pending | **In Progress** |
 | **13** | Social Feed Screen & Post Card Component | Shared feed, skeletons, empty/error states, pagination ("Load more"), optional All/Following tabs, owner menu, responsive cards | Feed displays real backend posts across desktop/tablet/mobile | Not Started |
 | **14** | Create Post & Edit Post Screens | Composer with live counters, image picker & preview, validation, upload progress, edit/replace/remove image flows | Text-only, image-only, text+image, edit & EC-01/EC-05 verified | Not Started |
 | **15** | Likes, Comments & Post Detail Screen | Immediate optimistic like/unlike with rollback, Post Comments page, immediate comment append, in-flight lock, delete confirmations | Instant UI updates, rollback, EC-06, EC-08 verified end-to-end | Not Started |
@@ -148,5 +148,17 @@
   - Verified **76 / 76** backend tests, **39 / 39** frontend tests, and clean `vite build` (`7.70s`).
   - Authored `docs/LIKE_SYSTEM_IMPLEMENTATION.md` and `docs/LIKE_API_TESTING.md`; updated `API_REQUIREMENTS.md`, `ACCEPTANCE_CRITERIA.md`, `SCREEN_INVENTORY.md`.
 - **Pending to close Phase 11:**
-  - Project owner review & approval.
   - Live MongoDB Atlas concurrency test & manual browser verification.
+## Phase 12 Progress Log
+
+- **Started:** 2026-12-26
+- **Completed in Phase 12 (pending owner review, live Atlas & browser QA):**
+  - Reused embedded `Post.comments` with **zero schema changes** and strictly two collections (`users`, `posts`).
+  - Implemented `GET /api/posts/:postId/comments` (bounded `$slice` pagination, chronological, safe author fields), `POST /api/posts/:postId/comments` (strict allowlist `['text']`, trimmed 1–500 chars, atomic `$push`), and `DELETE /api/posts/:postId/comments/:commentId` (atomic `$elemMatch` + `$pull`, **comment author only** — `403 FORBIDDEN` for non-owners including post owner).
+  - Updated `GET /api/posts` and `POST /api/posts` to return `commentCount` without exposing raw `comments[]`.
+  - Added `CommentsSection`, `CommentIcon` / `Comments (N)` toggle on `PostCard`, `commentsByPost` single-source-of-truth state and `fetchingCommentsRef` duplicate-fetch lock in `FeedPage`, plus inline `Confirm`/`Cancel` delete confirmation and plain-text rendering.
+  - Verified **83 / 83** backend tests (`node:test`), **43 / 43** frontend tests (`vitest`), and clean `vite build` (`7.98s`).
+  - Authored `docs/COMMENTS_IMPLEMENTATION.md` and `docs/COMMENTS_API_TESTING.md`; updated `API_REQUIREMENTS.md`, `ACCEPTANCE_CRITERIA.md`, `SCREEN_INVENTORY.md`.
+- **Pending to close Phase 12:**
+  - Project owner review & approval.
+  - Live MongoDB Atlas integration test & manual browser verification.

@@ -37,6 +37,13 @@ const computeLikeMeta = (likes, currentUserId) => {
   };
 };
 
+const serializeComment = (comment) => ({
+  _id: comment._id.toString(),
+  text: comment.text,
+  author: serializeAuthor(comment.author),
+  createdAt: comment.createdAt,
+});
+
 export const serializeFeedPost = (post, currentUserId) => ({
   _id: post._id.toString(),
   content: post.content || '',
@@ -45,6 +52,11 @@ export const serializeFeedPost = (post, currentUserId) => ({
   },
   author: serializeAuthor(post.author),
   ...computeLikeMeta(post.likes, currentUserId),
+  commentCount: Array.isArray(post.comments)
+    ? post.comments.length
+    : typeof post.commentCount === 'number'
+      ? post.commentCount
+      : 0,
   createdAt: post.createdAt,
 });
 
@@ -57,7 +69,7 @@ export const serializeCreatedPost = (post, author) => ({
   author: serializeAuthor(author),
   likeCount: 0,
   isLiked: false,
-  comments: [],
+  commentCount: 0,
   createdAt: post.createdAt,
 });
 
@@ -111,10 +123,11 @@ export const getFeedPosts = async ({ limit, cursor, currentUserId }) => {
     : {};
 
   // Fetch limit + 1 to detect hasMore without an extra countDocuments() query
+  // Project comments._id only so full embedded comment text/authors stay off the feed payload
   const docs = await Post.find(filter)
     .sort({ createdAt: -1, _id: -1 })
     .limit(limit + 1)
-    .select('_id content image.url author likes createdAt')
+    .select('_id content image.url author likes comments._id createdAt')
     .populate('author', 'name username profileImage.url')
     .lean();
 
@@ -160,4 +173,115 @@ export const setPostLikeState = async ({ postId, userId, shouldLike }) => {
     isLiked,
     likeCount,
   };
+};
+
+export const getPostComments = async ({ postId, page, limit }) => {
+  const skip = (page - 1) * limit;
+
+  // Bounded slice (limit + 1) avoids transferring an unbounded embedded comments array
+  const post = await Post.findById(postId)
+    .select({ _id: 1, comments: { $slice: [skip, limit + 1] } })
+    .populate('comments.author', 'name username profileImage.url')
+    .lean();
+
+  if (!post) {
+    throw new AppError('Post not found.', 404, 'POST_NOT_FOUND');
+  }
+
+  const slice = Array.isArray(post.comments) ? post.comments : [];
+  const hasMore = slice.length > limit;
+  const pageComments = hasMore ? slice.slice(0, limit) : slice;
+
+  return {
+    comments: pageComments.map(serializeComment),
+    pagination: {
+      page,
+      limit,
+      hasMore,
+    },
+  };
+};
+
+export const addPostComment = async ({ postId, authorId, author, text }) => {
+  const commentId = new mongoose.Types.ObjectId();
+  const now = new Date();
+  const userObjectId = new mongoose.Types.ObjectId(String(authorId));
+
+  const newComment = {
+    _id: commentId,
+    author: userObjectId,
+    text,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  // Atomic $push avoids read-modify-save races
+  const updatedPost = await Post.findOneAndUpdate(
+    { _id: postId },
+    { $push: { comments: newComment } },
+    {
+      returnDocument: 'after',
+      projection: { _id: 1, 'comments._id': 1 },
+    }
+  ).lean();
+
+  if (!updatedPost) {
+    throw new AppError('Post not found.', 404, 'POST_NOT_FOUND');
+  }
+
+  return {
+    comment: {
+      _id: commentId.toString(),
+      text,
+      author: serializeAuthor(author),
+      createdAt: now,
+    },
+    commentCount: Array.isArray(updatedPost.comments) ? updatedPost.comments.length : 1,
+  };
+};
+
+export const deletePostComment = async ({ postId, commentId, userId }) => {
+  const userObjectId = new mongoose.Types.ObjectId(String(userId));
+
+  // Atomic conditional pull: succeeds ONLY if post exists, comment exists, and belongs to userId
+  const updatedPost = await Post.findOneAndUpdate(
+    {
+      _id: postId,
+      comments: { $elemMatch: { _id: commentId, author: userObjectId } },
+    },
+    {
+      $pull: { comments: { _id: commentId, author: userObjectId } },
+    },
+    {
+      returnDocument: 'after',
+      projection: { _id: 1, 'comments._id': 1 },
+    }
+  ).lean();
+
+  if (updatedPost) {
+    return {
+      postId: updatedPost._id.toString(),
+      commentId: commentId.toString(),
+      commentCount: Array.isArray(updatedPost.comments) ? updatedPost.comments.length : 0,
+    };
+  }
+
+  // Distinguish 404 POST_NOT_FOUND vs 404 COMMENT_NOT_FOUND vs 403 FORBIDDEN accurately
+  const existingPost = await Post.findById(postId)
+    .select('_id comments._id comments.author')
+    .lean();
+
+  if (!existingPost) {
+    throw new AppError('Post not found.', 404, 'POST_NOT_FOUND');
+  }
+
+  const targetComment = Array.isArray(existingPost.comments)
+    ? existingPost.comments.find((c) => c._id.toString() === commentId.toString())
+    : null;
+
+  if (!targetComment) {
+    throw new AppError('Comment not found.', 404, 'COMMENT_NOT_FOUND');
+  }
+
+  throw new AppError('You are not authorized to delete this comment.', 403, 'FORBIDDEN');
 };

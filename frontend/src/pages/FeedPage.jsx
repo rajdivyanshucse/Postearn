@@ -2,7 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import {
+  addCommentRequest,
+  DEFAULT_COMMENTS_LIMIT,
   DEFAULT_FEED_LIMIT,
+  deleteCommentRequest,
+  getCommentsRequest,
   getFeedPostsRequest,
   likePostRequest,
   unlikePostRequest,
@@ -43,14 +47,21 @@ export default function FeedPage() {
 
   const [pendingLikeIds, setPendingLikeIds] = useState(() => new Set());
   const [likeErrors, setLikeErrors] = useState({});
+  const [commentsByPost, setCommentsByPost] = useState({});
 
   const loadingMoreRef = useRef(false);
   const pendingLikeRef = useRef(new Set());
+  const fetchingCommentsRef = useRef(new Set());
   const postsRef = useRef(posts);
+  const commentsRef = useRef(commentsByPost);
 
   useEffect(() => {
     postsRef.current = posts;
   }, [posts]);
+
+  useEffect(() => {
+    commentsRef.current = commentsByPost;
+  }, [commentsByPost]);
 
   const fetchInitialFeed = useCallback(async () => {
     setIsInitialLoading(true);
@@ -111,6 +122,7 @@ export default function FeedPage() {
       ...newPost,
       likeCount: typeof newPost.likeCount === 'number' ? newPost.likeCount : 0,
       isLiked: Boolean(newPost.isLiked),
+      commentCount: typeof newPost.commentCount === 'number' ? newPost.commentCount : 0,
     };
     // Immediately prepend newly created post at the top without duplicates
     setPosts((prev) => [normalized, ...prev.filter((post) => post._id !== normalized._id)]);
@@ -186,6 +198,202 @@ export default function FeedPage() {
     }
   };
 
+  const mergeUniqueComments = (existing, incoming) => {
+    const seen = new Set(existing.map((c) => c._id));
+    const merged = [...existing];
+    for (const c of incoming) {
+      if (c?._id && !seen.has(c._id)) {
+        seen.add(c._id);
+        merged.push(c);
+      }
+    }
+    return merged;
+  };
+
+  const fetchCommentsPage = async (postId, page = 1) => {
+    if (fetchingCommentsRef.current.has(postId)) {
+      return;
+    }
+
+    fetchingCommentsRef.current.add(postId);
+    const isFirstPage = page === 1;
+
+    setCommentsByPost((prev) => ({
+      ...prev,
+      [postId]: {
+        items: prev[postId]?.items || [],
+        hasLoaded: prev[postId]?.hasLoaded || false,
+        page: prev[postId]?.page || 1,
+        hasMore: prev[postId]?.hasMore || false,
+        isOpen: true,
+        isLoading: isFirstPage,
+        error: isFirstPage ? '' : prev[postId]?.error || '',
+        isLoadingMore: !isFirstPage,
+        loadMoreError: '',
+      },
+    }));
+
+    try {
+      const data = await getCommentsRequest(postId, { page, limit: DEFAULT_COMMENTS_LIMIT });
+      const fetched = Array.isArray(data?.comments) ? data.comments : [];
+      const hasMoreComments = Boolean(data?.pagination?.hasMore);
+
+      setCommentsByPost((prev) => {
+        const current = prev[postId] || { items: [] };
+        return {
+          ...prev,
+          [postId]: {
+            ...current,
+            items: isFirstPage ? fetched : mergeUniqueComments(current.items, fetched),
+            hasLoaded: true,
+            page,
+            hasMore: hasMoreComments,
+            isLoading: false,
+            error: '',
+            isLoadingMore: false,
+            loadMoreError: '',
+          },
+        };
+      });
+    } catch (error) {
+      const parsed = extractApiError(error, 'Could not load comments. Please try again.');
+      setCommentsByPost((prev) => ({
+        ...prev,
+        [postId]: {
+          ...prev[postId],
+          isLoading: false,
+          error: isFirstPage ? parsed.message : prev[postId]?.error || '',
+          isLoadingMore: false,
+          loadMoreError: !isFirstPage ? parsed.message : '',
+        },
+      }));
+    } finally {
+      fetchingCommentsRef.current.delete(postId);
+    }
+  };
+
+  const handleToggleComments = (postId) => {
+    const existing = commentsRef.current[postId];
+    if (existing?.isOpen) {
+      setCommentsByPost((prev) => ({
+        ...prev,
+        [postId]: { ...prev[postId], isOpen: false },
+      }));
+      return;
+    }
+
+    if (existing?.hasLoaded) {
+      // Preserve loaded comments when reopening
+      setCommentsByPost((prev) => ({
+        ...prev,
+        [postId]: { ...prev[postId], isOpen: true },
+      }));
+      return;
+    }
+
+    fetchCommentsPage(postId, 1);
+  };
+
+  const handleRetryComments = (postId) => {
+    fetchCommentsPage(postId, 1);
+  };
+
+  const handleLoadMoreComments = (postId) => {
+    const existing = commentsRef.current[postId];
+    if (!existing || !existing.hasMore) {
+      return;
+    }
+    fetchCommentsPage(postId, (existing.page || 1) + 1);
+  };
+
+  const handleAddComment = async (postId, text) => {
+    try {
+      const data = await addCommentRequest(postId, { text });
+      const created = data?.comment;
+      if (!created?._id) {
+        return { ok: false, error: 'Comment could not be confirmed. Please try again.' };
+      }
+
+      setCommentsByPost((prev) => {
+        const current = prev[postId] || {
+          items: [],
+          isOpen: true,
+          hasLoaded: true,
+          page: 1,
+          hasMore: false,
+          isLoading: false,
+          error: '',
+          isLoadingMore: false,
+          loadMoreError: '',
+        };
+        return {
+          ...prev,
+          [postId]: {
+            ...current,
+            items: mergeUniqueComments(current.items, [created]),
+            hasLoaded: true,
+          },
+        };
+      });
+
+      setPosts((prev) =>
+        prev.map((post) =>
+          post._id === postId
+            ? {
+                ...post,
+                commentCount:
+                  typeof data.commentCount === 'number'
+                    ? data.commentCount
+                    : (typeof post.commentCount === 'number' ? post.commentCount : 0) + 1,
+              }
+            : post
+        )
+      );
+
+      return { ok: true, comment: created };
+    } catch (error) {
+      const parsed = extractApiError(error, 'Could not add comment. Please try again.');
+      return { ok: false, error: parsed.message };
+    }
+  };
+
+  const handleDeleteComment = async (postId, commentId) => {
+    try {
+      const data = await deleteCommentRequest(postId, commentId);
+
+      setCommentsByPost((prev) => {
+        const current = prev[postId];
+        if (!current) return prev;
+        return {
+          ...prev,
+          [postId]: {
+            ...current,
+            items: current.items.filter((c) => c._id !== commentId),
+          },
+        };
+      });
+
+      setPosts((prev) =>
+        prev.map((post) =>
+          post._id === postId
+            ? {
+                ...post,
+                commentCount:
+                  typeof data.commentCount === 'number'
+                    ? data.commentCount
+                    : Math.max(0, (typeof post.commentCount === 'number' ? post.commentCount : 1) - 1),
+              }
+            : post
+        )
+      );
+
+      return { ok: true };
+    } catch (error) {
+      const parsed = extractApiError(error, 'Could not delete comment. Please try again.');
+      return { ok: false, error: parsed.message };
+    }
+  };
+
   const handleLogout = async () => {
     if (isLoggingOut) {
       return;
@@ -250,6 +458,7 @@ export default function FeedPage() {
 
         <PostList
           posts={posts}
+          currentUserId={user?._id || ''}
           isInitialLoading={isInitialLoading}
           initialError={initialError}
           onRetryInitial={fetchInitialFeed}
@@ -260,6 +469,12 @@ export default function FeedPage() {
           pendingLikeIds={pendingLikeIds}
           likeErrors={likeErrors}
           onToggleLike={handleToggleLike}
+          commentsByPost={commentsByPost}
+          onToggleComments={handleToggleComments}
+          onRetryComments={handleRetryComments}
+          onLoadMoreComments={handleLoadMoreComments}
+          onAddComment={handleAddComment}
+          onDeleteComment={handleDeleteComment}
         />
       </main>
     </div>

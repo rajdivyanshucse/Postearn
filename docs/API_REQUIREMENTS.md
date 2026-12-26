@@ -260,6 +260,7 @@
           "image": { "url": "https://res.cloudinary.com/..." },
           "likeCount": 5,
           "isLiked": true,
+          "commentCount": 2,
           "createdAt": "2026-12-26T06:10:00.000Z"
         }
       ],
@@ -267,7 +268,7 @@
     }
   }
   ```
-  *(Never returns `password`, `email`, `followers`, `following`, `image.publicId`, or `profileImage.publicId`.)*
+  *(Never returns `password`, `email`, `followers`, `following`, `likes[]`, `comments[]`, `image.publicId`, or `profileImage.publicId`.)*
 - **Possible Errors:** `400 INVALID_LIMIT` / `INVALID_CURSOR`, `401 AUTH_REQUIRED`, `500`.
 
 ### `GET /api/posts/:postId`
@@ -305,14 +306,15 @@
           "username": "aarav_sharma",
           "profileImage": { "url": "" }
         },
-        "likes": [],
-        "comments": [],
+        "likeCount": 0,
+        "isLiked": false,
+        "commentCount": 0,
         "createdAt": "2026-12-26T07:40:00.000Z"
       }
     }
   }
   ```
-  *(For text-only posts, `image.url` is `""`. Internal `publicId` is stored in MongoDB for future cleanup and omitted from public responses.)*
+  *(For text-only posts, `image.url` is `""`. Internal `publicId` is stored in MongoDB for future cleanup and omitted from public responses. Raw `likes[]` and `comments[]` arrays are omitted in favor of `likeCount`, `isLiked`, and `commentCount`.)*
 - **Possible Errors:** `400 VALIDATION_ERROR` / `UNSUPPORTED_POST_FIELD` / `INVALID_UPLOAD`, `401 AUTH_REQUIRED`, `403 UNTRUSTED_ORIGIN` / `INVALID_CSRF_TOKEN`, `413 IMAGE_TOO_LARGE`, `415 UNSUPPORTED_IMAGE_TYPE` / `INVALID_IMAGE_SIGNATURE`, `502 CLOUDINARY_UPLOAD_FAILED`, `503 CLOUDINARY_NOT_CONFIGURED`, `500`.
 
 ### `PATCH /api/posts/:postId`
@@ -370,10 +372,13 @@ Using explicit idempotent `POST` (like) and `DELETE` (unlike) endpoints prevents
 
 ## 8. Comments Endpoints
 
+> **Phase 12 Implemented:** Embedded comments inside `Post.comments[]` with zero schema changes and no Comment collection. **Deletion Policy Override:** Only the **comment author** may delete a comment (`403 FORBIDDEN` for everyone else, including the parent post owner).
+
 ### `GET /api/posts/:postId/comments`
-- **Auth:** Required
+- **Auth:** Required (`requireAuth`)
 - **Path Params:** `postId` (`ObjectId`)
-- **Query Params:** `page` (default `1`), `limit` (default `20`, max `50`)
+- **Query Params:** `page` (default `1`, min `1`), `limit` (default `10`, max `20`)
+- **Implementation:** Bounded MongoDB `$slice: [skip, limit + 1]` + batched `.populate('comments.author', 'name username profileImage.url')` in chronological order.
 - **Expected Response (`200 OK`):**
   ```json
   {
@@ -382,65 +387,63 @@ Using explicit idempotent `POST` (like) and `DELETE` (unlike) endpoints prevents
       "comments": [
         {
           "_id": "6630...",
+          "text": "Awesome post!",
           "author": {
             "_id": "6610...",
             "name": "Priya Verma",
             "username": "priya_v",
             "profileImage": { "url": "https://res.cloudinary.com/..." }
           },
-          "text": "Awesome post!",
-          "isOwner": false,
           "createdAt": "2026-12-26T06:15:00.000Z"
         }
       ],
-      "pagination": { "page": 1, "limit": 20, "total": 2, "totalPages": 1, "hasMore": false }
+      "pagination": { "page": 1, "limit": 10, "hasMore": false }
     }
   }
   ```
-- **Possible Errors:** `400`, `401`, `404` (post not found), `500` / `503`.
+- **Possible Errors:** `400 INVALID_ID` / `INVALID_PAGINATION`, `401 AUTH_REQUIRED`, `404 POST_NOT_FOUND`, `500`.
 
 ### `POST /api/posts/:postId/comments`
-- **Auth:** Required
+- **Auth:** Required (`validateOrigin`, `verifyCsrfToken`, `requireAuth`)
 - **Path Params:** `postId` (`ObjectId`)
-- **Request Body (`application/json`):**
+- **Request Body (`application/json`, strict allowlist `["text"]`):**
   ```json
   {
-    "text": "Awesome post!",
-    "clientRequestId": "optional-uuid-for-idempotency"
+    "text": "Awesome post!"
   }
   ```
-  *(Note: Duplicate rapid submissions are guarded by frontend in-flight lock + optional server-side short-window check against identical `(postId, author, text)` within a few seconds without requiring a third MongoDB collection.)*
+  - `text` is trimmed; must be a string between `1` and `500` characters. Rejects injected `author`, `userId`, `_id`, or timestamps (`400 UNSUPPORTED_COMMENT_FIELD`).
 - **Expected Response (`201 Created`):**
   ```json
   {
     "success": true,
-    "message": "Comment added",
+    "message": "Comment added successfully.",
     "data": {
       "comment": {
         "_id": "6630...",
-        "author": { "_id": "660f...", "name": "Aarav Sharma", "username": "aarav_s", "profileImage": { "url": "" } },
         "text": "Awesome post!",
-        "isOwner": true,
+        "author": { "_id": "660f...", "name": "Aarav Sharma", "username": "aarav_s", "profileImage": { "url": "" } },
         "createdAt": "2026-12-26T06:15:00.000Z"
       },
-      "commentsCount": 3
+      "commentCount": 3
     }
   }
   ```
-- **Possible Errors:** `400` (empty/whitespace text, > 500 chars, invalid postId), `401`, `404` (post not found), `409` (duplicate rapid submission rejected if guard triggers), `500` / `503`.
+- **Possible Errors:** `400 INVALID_ID` / `VALIDATION_ERROR` / `UNSUPPORTED_COMMENT_FIELD`, `401 AUTH_REQUIRED`, `403 UNTRUSTED_ORIGIN` / `INVALID_CSRF_TOKEN`, `404 POST_NOT_FOUND`, `500`.
 
 ### `DELETE /api/posts/:postId/comments/:commentId`
-- **Auth:** Required (**Comment author** OR **parent post owner**)
+- **Auth:** Required (`validateOrigin`, `verifyCsrfToken`, `requireAuth`, **comment author only**)
 - **Path Params:** `postId` (`ObjectId`), `commentId` (`ObjectId`)
+- **Implementation:** Atomic conditional `findOneAndUpdate` matching `comments: { $elemMatch: { _id, author } }` with `$pull`; non-owners (including the parent post owner) receive `403 FORBIDDEN`.
 - **Expected Response (`200 OK`):**
   ```json
   {
     "success": true,
-    "message": "Comment deleted",
-    "data": { "postId": "6620...", "commentId": "6630...", "commentsCount": 2 }
+    "message": "Comment deleted successfully.",
+    "data": { "postId": "6620...", "commentId": "6630...", "commentCount": 2 }
   }
   ```
-- **Possible Errors:** `400` (invalid IDs), `401`, `403` (not authorized to delete this comment), `404` (post or comment not found), `500` / `503`.
+- **Possible Errors:** `400 INVALID_ID`, `401 AUTH_REQUIRED`, `403 FORBIDDEN` / `UNTRUSTED_ORIGIN` / `INVALID_CSRF_TOKEN`, `404 POST_NOT_FOUND` / `COMMENT_NOT_FOUND`, `500`.
 
 ---
 

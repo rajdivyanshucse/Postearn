@@ -37,9 +37,9 @@
 - **AC-LIKE-03 (Rollback on Failure — Phase 11):** If `POST`/`DELETE /api/posts/:postId/like` fails, the exact post rolls back to its previous `{ isLiked, likeCount }` snapshot and displays a per-post inline error message.
 
 ### 1.6 Comments (`AC-COMMENT`)
-- **AC-COMMENT-01 (Add Comment):** Submitting valid trimmed text (`1–500` chars) appends an embedded subdocument inside `Post.comments`, returns `201 Created`, updates `commentsCount`, and displays the new comment **immediately** in the thread.
-- **AC-COMMENT-02 (Embedded Storage):** Comments are stored strictly inside `posts.comments[]` — verified by confirming MongoDB contains only `users` and `posts` collections.
-- **AC-COMMENT-03 (Delete Comment):** Authorized user (**comment author OR parent post owner**) can delete a comment (`200 OK`), removing it from `Post.comments` and decrementing `commentsCount` immediately. Other users receive `403 Forbidden`.
+- **AC-COMMENT-01 (Add Comment — Phase 12):** Submitting valid trimmed text (`1–500` chars) via `POST /api/posts/:postId/comments` (with `validateOrigin`, `verifyCsrfToken`, `requireAuth`) atomically `$push`es an embedded subdocument inside `Post.comments` with `author` derived strictly from `req.userId`, returns `201 Created`, updates `commentCount`, and inserts the comment immediately into the open `CommentsSection`.
+- **AC-COMMENT-02 (Embedded Storage & Bounded Listing — Phase 12):** Comments are stored strictly inside `posts.comments[]` (only `users` and `posts` collections exist). `GET /api/posts` exposes `commentCount` without returning raw `comments[]`, and `GET /api/posts/:postId/comments` uses bounded `$slice` pagination (`default 10`, `max 20`).
+- **AC-COMMENT-03 (Delete Comment — Phase 12 Owner-Only Override):** **Only the comment author** may delete a comment (`DELETE /api/posts/:postId/comments/:commentId`, `200 OK` via atomic `$elemMatch` + `$pull`), decrementing `commentCount` and removing the comment immediately after inline confirmation. All other users — **including the parent post owner** — receive `403 Forbidden`, and the UI hides `Delete` on non-owned comments.
 
 ### 1.7 Profiles, Follow Graph, Discovery & Search (`AC-SOCIAL`)
 - **AC-SOCIAL-01 (View Profile):** `/profile/:username` shows avatar (or default initials), name, `@username`, bio, follower count, following count, joined date, `Edit Profile` link **only** on own profile, and a posts placeholder until post features are implemented. Never exposes `password`, `email`, or raw `followers`/`following` arrays.

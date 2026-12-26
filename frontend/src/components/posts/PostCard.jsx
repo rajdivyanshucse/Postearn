@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getInitials } from '../../utils/profileValidation.js';
+import CommentsSection from './CommentsSection.jsx';
 import styles from './PostCard.module.css';
 
 const formatPostTime = (isoDate) => {
@@ -38,11 +39,36 @@ function HeartIcon({ filled }) {
   );
 }
 
+function CommentIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </svg>
+  );
+}
+
 export default function PostCard({
   post,
+  currentUserId,
   isLikePending = false,
   likeError = '',
   onToggleLike,
+  commentState,
+  onToggleComments,
+  onRetryComments,
+  onLoadMoreComments,
+  onAddComment,
+  onDeleteComment,
 }) {
   const [avatarFailed, setAvatarFailed] = useState(false);
 
@@ -56,6 +82,8 @@ export default function PostCard({
 
   const isLiked = Boolean(post?.isLiked);
   const likeCount = typeof post?.likeCount === 'number' ? post.likeCount : 0;
+  const commentCount = typeof post?.commentCount === 'number' ? post.commentCount : 0;
+  const isCommentsOpen = Boolean(commentState?.isOpen);
 
   return (
     <article className={styles.card}>
@@ -120,20 +148,35 @@ export default function PostCard({
         </div>
       ) : null}
 
-      {typeof onToggleLike === 'function' ? (
+      {(typeof onToggleLike === 'function' || typeof onToggleComments === 'function') ? (
         <footer className={styles.actionsBar}>
-          <button
-            type="button"
-            className={`${styles.likeButton} ${isLiked ? styles.liked : ''}`}
-            onClick={() => onToggleLike(post._id)}
-            disabled={isLikePending}
-            aria-pressed={isLiked}
-            aria-busy={isLikePending}
-            aria-label={isLiked ? `Unlike post (${likeCount} likes)` : `Like post (${likeCount} likes)`}
-          >
-            <HeartIcon filled={isLiked} />
-            <span>{likeCount}</span>
-          </button>
+          {typeof onToggleLike === 'function' ? (
+            <button
+              type="button"
+              className={`${styles.likeButton} ${isLiked ? styles.liked : ''}`}
+              onClick={() => onToggleLike(post._id)}
+              disabled={isLikePending}
+              aria-pressed={isLiked}
+              aria-busy={isLikePending}
+              aria-label={isLiked ? `Unlike post (${likeCount} likes)` : `Like post (${likeCount} likes)`}
+            >
+              <HeartIcon filled={isLiked} />
+              <span>{likeCount}</span>
+            </button>
+          ) : null}
+
+          {typeof onToggleComments === 'function' ? (
+            <button
+              type="button"
+              className={`${styles.commentButton} ${isCommentsOpen ? styles.commentButtonActive : ''}`}
+              onClick={() => onToggleComments(post._id)}
+              aria-expanded={isCommentsOpen}
+              aria-label={`Comments (${commentCount})`}
+            >
+              <CommentIcon />
+              <span>{commentCount}</span>
+            </button>
+          ) : null}
 
           {likeError ? (
             <p className={styles.likeError} role="alert">
@@ -141,6 +184,18 @@ export default function PostCard({
             </p>
           ) : null}
         </footer>
+      ) : null}
+
+      {isCommentsOpen ? (
+        <CommentsSection
+          postId={post._id}
+          currentUserId={currentUserId}
+          commentState={commentState}
+          onRetryLoad={onRetryComments}
+          onLoadMore={onLoadMoreComments}
+          onAddComment={onAddComment}
+          onDeleteComment={onDeleteComment}
+        />
       ) : null}
     </article>
   );

@@ -91,7 +91,7 @@
 ---
 
 ### 3. Social Feed (`/` or `/feed`)
-> **Phase 11 Update:** `PostCard` now includes the optimistic Heart Like/Unlike button with live `likeCount`, per-post pending lock, and rollback error message. Comments, follow/unfollow, owner edit/delete menus, and right sidebar suggestions remain deferred to later phases.
+> **Phase 12 Update:** `PostCard` now includes the optimistic Heart Like/Unlike button (`likeCount`) and an expandable inline `CommentsSection` (`Comments (N)` button with `aria-expanded`, lazy fetch once per post, bounded pagination, add comment form, and comment-author-only inline Delete confirmation). Follow/unfollow, owner post edit/delete menus, and right sidebar suggestions remain deferred to later phases.
 - **Purpose:** Serve as the primary hub where authenticated users browse all users' posts, engage via likes/comments, and quickly access creation and discovery.
 - **Main Components:**
   - Top/inline quick post composer prompt ("What's on your mind?" → links to `/posts/new` or expands inline)
@@ -172,6 +172,7 @@
 ---
 
 ### 6. Post Comments (`/posts/:postId`)
+> **Phase 12 Implementation Note:** Embedded comments are now implemented inline on `PostCard` via the expandable `CommentsSection` component (controlled by `FeedPage`). A standalone `/posts/:postId` detail route is not yet built. Delete is restricted strictly to the **comment author** (`403` for post owner).
 - **Purpose:** Display a single post in full detail alongside its complete embedded comments thread and comment composer.
 - **Main Components:**
   - Back-to-feed header

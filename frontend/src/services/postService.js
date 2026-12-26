@@ -1,6 +1,7 @@
 import api from './api.js';
 
 export const DEFAULT_FEED_LIMIT = 10;
+export const DEFAULT_COMMENTS_LIMIT = 10;
 
 export const createPostRequest = async ({ content = '', image = null }) => {
   const trimmedContent = typeof content === 'string' ? content.trim() : '';
@@ -41,5 +42,26 @@ export const likePostRequest = async (postId) => {
 
 export const unlikePostRequest = async (postId) => {
   const response = await api.delete(`/posts/${encodeURIComponent(postId)}/like`);
+  return response?.data?.data || {};
+};
+
+export const getCommentsRequest = async (postId, { page = 1, limit = DEFAULT_COMMENTS_LIMIT } = {}) => {
+  const response = await api.get(`/posts/${encodeURIComponent(postId)}/comments`, {
+    params: { page, limit },
+  });
+  return response?.data?.data || { comments: [], pagination: { page, limit, hasMore: false } };
+};
+
+export const addCommentRequest = async (postId, { text }) => {
+  const response = await api.post(`/posts/${encodeURIComponent(postId)}/comments`, {
+    text: text.trim(),
+  });
+  return response?.data?.data || {};
+};
+
+export const deleteCommentRequest = async (postId, commentId) => {
+  const response = await api.delete(
+    `/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}`
+  );
   return response?.data?.data || {};
 };

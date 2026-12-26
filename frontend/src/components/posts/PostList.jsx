@@ -23,6 +23,7 @@ function FeedSkeleton() {
 
 export default function PostList({
   posts,
+  currentUserId,
   isInitialLoading,
   initialError,
   onRetryInitial,
@@ -33,6 +34,12 @@ export default function PostList({
   pendingLikeIds = new Set(),
   likeErrors = {},
   onToggleLike,
+  commentsByPost = {},
+  onToggleComments,
+  onRetryComments,
+  onLoadMoreComments,
+  onAddComment,
+  onDeleteComment,
 }) {
   if (isInitialLoading) {
     return <FeedSkeleton />;
@@ -67,9 +74,16 @@ export default function PostList({
         <PostCard
           key={post._id}
           post={post}
+          currentUserId={currentUserId}
           isLikePending={pendingLikeIds.has(post._id)}
           likeError={likeErrors[post._id] || ''}
           onToggleLike={onToggleLike}
+          commentState={commentsByPost[post._id]}
+          onToggleComments={onToggleComments}
+          onRetryComments={onRetryComments}
+          onLoadMoreComments={onLoadMoreComments}
+          onAddComment={onAddComment}
+          onDeleteComment={onDeleteComment}
         />
       ))}
 

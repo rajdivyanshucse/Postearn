@@ -1,5 +1,15 @@
-import { createPostRecord, getFeedPosts, setPostLikeState } from '../services/postService.js';
 import {
+  addPostComment,
+  createPostRecord,
+  deletePostComment,
+  getFeedPosts,
+  getPostComments,
+  setPostLikeState,
+} from '../services/postService.js';
+import {
+  validateCommentIdParam,
+  validateCommentsQuery,
+  validateCreateCommentInput,
   validateCreatePostInput,
   validateFeedQuery,
   validatePostIdParam,
@@ -80,6 +90,64 @@ export const unlikePost = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listComments = async (req, res, next) => {
+  try {
+    const postId = validatePostIdParam(req.params.postId);
+    const { page, limit } = validateCommentsQuery(req.query);
+    const result = await getPostComments({ postId, page, limit });
+
+    res.status(200).json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const addComment = async (req, res, next) => {
+  try {
+    const postId = validatePostIdParam(req.params.postId);
+    const { text } = validateCreateCommentInput(req.body);
+    // Author identity derived exclusively from authenticated req.userId
+    const result = await addPostComment({
+      postId,
+      authorId: req.userId,
+      author: req.user,
+      text,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Comment added successfully.',
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const removeComment = async (req, res, next) => {
+  try {
+    const postId = validatePostIdParam(req.params.postId);
+    const commentId = validateCommentIdParam(req.params.commentId);
+    // Acting user derived exclusively from authenticated req.userId
+    const result = await deletePostComment({
+      postId,
+      commentId,
+      userId: req.userId,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Comment deleted successfully.',
       data: result,
     });
   } catch (error) {
