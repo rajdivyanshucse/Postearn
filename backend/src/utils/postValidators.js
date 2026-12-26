@@ -196,12 +196,23 @@ export const validateCreateCommentInput = (body) => {
   return { text };
 };
 
+const MAX_COMMENTS_PAGE = 1000;
+
 export const validateCommentsQuery = (query = {}) => {
   let page = 1;
   if (query.page !== undefined && query.page !== '') {
     const rawPage = String(query.page);
-    if (!/^\d+$/.test(rawPage) || Number(rawPage) < 1 || !Number.isSafeInteger(Number(rawPage))) {
-      throw new AppError('Query parameter "page" must be a positive integer.', 400, 'INVALID_PAGE');
+    if (
+      !/^\d+$/.test(rawPage) ||
+      Number(rawPage) < 1 ||
+      !Number.isSafeInteger(Number(rawPage)) ||
+      Number(rawPage) > MAX_COMMENTS_PAGE
+    ) {
+      throw new AppError(
+        `Query parameter "page" must be an integer between 1 and ${MAX_COMMENTS_PAGE}.`,
+        400,
+        'INVALID_PAGE'
+      );
     }
     page = Number(rawPage);
   }

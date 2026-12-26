@@ -3,6 +3,7 @@ import AppError from './appError.js';
 
 export const DEFAULT_FOLLOW_LIST_LIMIT = 10;
 export const MAX_FOLLOW_LIST_LIMIT = 20;
+export const MAX_FOLLOW_LIST_PAGE = 1000;
 
 export const validateUserIdParam = (rawUserId) => {
   if (typeof rawUserId !== 'string' || !mongoose.Types.ObjectId.isValid(rawUserId)) {
@@ -38,8 +39,17 @@ export const validateFollowListQuery = (query = {}) => {
   let page = 1;
   if (query.page !== undefined && query.page !== '') {
     const rawPage = String(query.page);
-    if (!/^\d+$/.test(rawPage) || Number(rawPage) < 1 || !Number.isSafeInteger(Number(rawPage))) {
-      throw new AppError('Query parameter "page" must be a positive integer.', 400, 'INVALID_PAGE');
+    if (
+      !/^\d+$/.test(rawPage) ||
+      Number(rawPage) < 1 ||
+      !Number.isSafeInteger(Number(rawPage)) ||
+      Number(rawPage) > MAX_FOLLOW_LIST_PAGE
+    ) {
+      throw new AppError(
+        `Query parameter "page" must be an integer between 1 and ${MAX_FOLLOW_LIST_PAGE}.`,
+        400,
+        'INVALID_PAGE'
+      );
     }
     page = Number(rawPage);
   }

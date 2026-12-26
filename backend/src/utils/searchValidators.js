@@ -3,6 +3,7 @@ import AppError from './appError.js';
 export const MAX_SEARCH_QUERY_LENGTH = 100;
 export const DEFAULT_SEARCH_LIMIT = 10;
 export const MAX_SEARCH_LIMIT = 20;
+export const MAX_SEARCH_PAGE = 1000;
 
 // Escapes all RegExp metacharacters so user input is always matched literally
 export const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -33,8 +34,17 @@ export const validateSearchQuery = (query = {}) => {
   let page = 1;
   if (query.page !== undefined && query.page !== '') {
     const rawPage = String(query.page);
-    if (!/^\d+$/.test(rawPage) || Number(rawPage) < 1 || !Number.isSafeInteger(Number(rawPage))) {
-      throw new AppError('Query parameter "page" must be a positive integer.', 400, 'INVALID_PAGE');
+    if (
+      !/^\d+$/.test(rawPage) ||
+      Number(rawPage) < 1 ||
+      !Number.isSafeInteger(Number(rawPage)) ||
+      Number(rawPage) > MAX_SEARCH_PAGE
+    ) {
+      throw new AppError(
+        `Query parameter "page" must be an integer between 1 and ${MAX_SEARCH_PAGE}.`,
+        400,
+        'INVALID_PAGE'
+      );
     }
     page = Number(rawPage);
   }

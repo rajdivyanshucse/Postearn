@@ -38,8 +38,7 @@ export function AuthProvider({ children }) {
           }
           return null;
         }
-        // Keep current state cleanly on transient server/network error during refresh
-        setUser(null);
+        // Keep current user state intact on transient server/network errors during refresh
         return null;
       })
       .finally(() => {

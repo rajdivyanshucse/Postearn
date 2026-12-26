@@ -7,8 +7,8 @@ const ALLOWED_FIELD_SET = new Set(ALLOWED_PROFILE_FIELDS);
 
 export const normalizeUsernameParam = (rawUsername) => {
   const username = typeof rawUsername === 'string' ? rawUsername.trim().toLowerCase() : '';
-  if (!username) {
-    throw new AppError('Username is required.', 400, 'INVALID_USERNAME');
+  if (!username || username.length > 64) {
+    throw new AppError('Invalid username parameter.', 400, 'INVALID_USERNAME');
   }
   return username;
 };

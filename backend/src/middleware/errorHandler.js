@@ -61,6 +61,9 @@ export const errorHandler = (err, req, res, next) => {
   }
 
   if (env.isProduction && statusCode >= 500) {
+    if (code === 'JWT_CONFIG_MISSING' || code === 'JWT_CONFIG_WEAK') {
+      code = 'INTERNAL_SERVER_ERROR';
+    }
     message = 'An unexpected server error occurred.';
     details = undefined;
   }

@@ -201,10 +201,32 @@ describe('Backend Post Creation & Image Upload API (Phase 9 — Isolated HTTP Te
   });
 
   it('fails safely with 503 CLOUDINARY_NOT_CONFIGURED when Cloudinary env vars are missing', async () => {
-    await assert.rejects(
-      () => uploadPostImage(VALID_JPEG),
-      (err) => err.statusCode === 503 && err.code === 'CLOUDINARY_NOT_CONFIGURED'
-    );
+    const { default: env } = await import('../src/config/env.js');
+    const savedProcess = {
+      cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+      apiKey: process.env.CLOUDINARY_API_KEY,
+      apiSecret: process.env.CLOUDINARY_API_SECRET,
+    };
+    const savedEnv = { ...env.cloudinary };
+
+    delete process.env.CLOUDINARY_CLOUD_NAME;
+    delete process.env.CLOUDINARY_API_KEY;
+    delete process.env.CLOUDINARY_API_SECRET;
+    env.cloudinary.cloudName = '';
+    env.cloudinary.apiKey = '';
+    env.cloudinary.apiSecret = '';
+
+    try {
+      await assert.rejects(
+        () => uploadPostImage(VALID_JPEG),
+        (err) => err.statusCode === 503 && err.code === 'CLOUDINARY_NOT_CONFIGURED'
+      );
+    } finally {
+      if (savedProcess.cloudName !== undefined) process.env.CLOUDINARY_CLOUD_NAME = savedProcess.cloudName;
+      if (savedProcess.apiKey !== undefined) process.env.CLOUDINARY_API_KEY = savedProcess.apiKey;
+      if (savedProcess.apiSecret !== undefined) process.env.CLOUDINARY_API_SECRET = savedProcess.apiSecret;
+      Object.assign(env.cloudinary, savedEnv);
+    }
   });
 
   it('preserves text-only JSON post creation (Phase 8 regression)', async () => {

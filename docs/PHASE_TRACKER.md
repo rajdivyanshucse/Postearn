@@ -1,6 +1,6 @@
 # Postearn — 20-Phase Development Tracker
 
-> **Governance Rule:** Only **Phase 17** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 18 until approved by the project owner.
+> **Governance Rule:** Only **Phase 18** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 19 until approved by the project owner.
 
 ---
 
@@ -35,8 +35,8 @@
 | **14** | **Follow / Unfollow System** | Transactional `POST/DELETE /api/users/:userId/follow` (+ exact standalone compensating fallback), bounded `$slice` `followers`/`following` lists, `isFollowing` on `GET /api/profiles/:username`, `Profile` button & `FollowListModal`, tests & docs | Approved by owner (live Atlas transaction test & browser QA pending) | **Complete** *(conditional — Atlas/browser pending)* |
 | **15** | **Search & Discovery** | `GET /api/search/users` & `GET /api/search/posts` (escaped literal regex, bounded pagination, safe projections), `/search` page (`People`/`Posts` tabs, `UserResultCard`, reused `PostCard`), header link, tests & docs | Approved by owner (live Atlas & browser QA pending) | **Complete** *(conditional — Atlas/browser pending)* |
 | **16** | **Post Management** | Owner-only `PATCH/DELETE /api/posts/:postId` (strict allowlist, DB-first delete + Cloudinary cleanup), `GET /api/posts/:postId` + `/posts/:postId` share target, `PostCard` actions menu/editor/delete confirm/Share button, tests & docs | Approved by owner (live Atlas/Cloudinary & browser QA pending) | **Complete** *(conditional — Atlas/Cloudinary/browser pending)* |
-| **17** | **Responsive UI & Interface Polish** | Mobile `44px` hit areas, `16px` mobile inputs/selects, compact `<= 420px` header, `overflow-x: clip`, `overflow-wrap: anywhere`, `PostDetailPage` mobile rules, accessibility & responsive audit docs | 110/110 backend tests, 61/61 frontend tests, `vite build` clean; live browser QA pending | **In Progress** |
-| **18** | End-to-End QA, Edge Cases & Responsive Audit | Execute full `ACCEPTANCE_CRITERIA.md` checklist (all 10 edge cases, security review, a11y pass, cross-viewport & browser checks) | Zero critical/high defects; test matrix recorded | Not Started |
+| **17** | **Responsive UI & Interface Polish** | Mobile `44px` hit areas, `16px` mobile inputs/selects, compact `<= 420px` header, `overflow-x: clip`, `overflow-wrap: anywhere`, `PostDetailPage` mobile rules, accessibility & responsive audit docs | Approved by owner (live browser QA pending) | **Complete** *(conditional — browser QA pending)* |
+| **18** | **Security & Performance Audit** | Full backend/frontend/dependency/repo audit; prod JWT config code masking, username param length cap, pagination `page <= 1000` cap, `AuthContext` transient error fix, hermetic Cloudinary unit test isolation, audit docs | 110/110 backend tests, 61/61 frontend tests, `vite build` clean; prod audits `0`; live Atlas/Cloudinary/browser QA pending | **In Progress** |
 | **19** | Production Deployment (Atlas, Render, Vercel) | Configure prod env vars, MongoDB Atlas IP/user access, deploy backend on Render, deploy frontend on Vercel, lock CORS allowlist | Live production smoke test passing; `/api/health` green | Not Started |
 | **20** | Final Polish, Documentation & Submission Prep | Production README, setup instructions, architecture overview, API summary, demo account info (if approved), final verification pass | Clean repo, verified live links, internship submission ready | Not Started |
 
@@ -216,5 +216,17 @@
   - Verified **110 / 110** backend tests, **61 / 61** frontend tests, and clean `vite build` (`6.38s`).
   - Authored `docs/RESPONSIVE_UI_AUDIT.md` and `docs/UI_ACCESSIBILITY_AUDIT.md`; updated `RESPONSIVE_DESIGN.md` and `SCREEN_INVENTORY.md`.
 - **Pending to close Phase 17:**
-  - Project owner review & approval.
   - Live Chrome DevTools / mobile browser visual QA (`DevToolsActivePort` unavailable).
+## Phase 18 Progress Log
+
+- **Started:** 2026-12-26
+- **Completed in Phase 18 (pending owner review):**
+  - Full backend, frontend, dependency, `.gitignore`, and XSS/storage audit completed with zero new features, zero schema/collection changes, and zero new deps.
+  - Applied targeted hardening fixes: masked `JWT_CONFIG_*` error codes in production 5xx (`errorHandler.js`), capped `normalizeUsernameParam` length (`<= 64`, `profileValidators.js`), capped pagination `page <= 1000` (`searchValidators.js`, `followValidators.js`, `postValidators.js`), preserved `user` on non-`401` transient errors in `AuthContext.refreshUser()`, and isolated `CLOUDINARY_*` env vars inside `backend/tests/post.test.js` (`503 CLOUDINARY_NOT_CONFIGURED` test).
+  - Flagged deleted `backend/.env.example` / `frontend/.env.example` templates in working tree (while confirming newly present local `backend/.env` & `frontend/.env` are properly ignored by `.gitignore:9:**/.env`).
+  - Verified **110 / 110** backend tests, **61 / 61** frontend tests, clean `vite build` (`4.94s`), `0` prod vulnerabilities in backend and frontend (`2` moderate dev-only advisories remain in `nodemon` → `minimatch`).
+  - Authored `docs/SECURITY_AUDIT.md` and `docs/PERFORMANCE_AUDIT.md`.
+- **Pending to close Phase 18:**
+  - Project owner review & approval.
+  - Restore `.env.example` templates before committing to Git.
+  - Live MongoDB Atlas, real Cloudinary, and interactive Chrome browser verification.
