@@ -1,6 +1,6 @@
 # Postearn — 20-Phase Development Tracker
 
-> **Governance Rule:** Only **Phase 5** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 6 until approved by the project owner.
+> **Governance Rule:** Only **Phase 6** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 7 until approved by the project owner.
 
 ---
 
@@ -23,8 +23,8 @@
 | **2** | **UI/UX Architecture & Design System** | TaskPlanet PDF check, CSS Modules + global CSS tokens, 17 component specs, 13 screen layouts, responsive matrix, design decisions | Approved by project owner (PDF visual check remains provisional if later added) | **Complete** |
 | **3** | **Project Architecture & Environment Setup** | `frontend/` (React+Vite JSX, Router, Axios, CSS Modules) & `backend/` (Express, middleware, `/api/health`, Cloudinary config), `.gitignore`, `.env.example`, `README.md`, 4 architecture docs, Phase 1–2 doc updates | Approved by project owner (deps installed, `/api/health` & prod build verified) | **Complete** |
 | **4** | **Database Connection & Mongoose Models** | Upgrade `mongoose@9` & `bcrypt@6`, `db.js` connection & fail-safe startup, strictly 2 models (`User`, `Post` with embedded `comments` & `likes`), indexes, `node:test` suite, 3 DB docs | Conditionally approved by owner (live Atlas test pending `MONGODB_URI`) | **Complete** *(conditional — live Atlas pending)* |
-| **5** | **Backend Authentication System** | Register, Login (email/username), `/me`, Logout, HttpOnly JWT cookies, `bcrypt` hashing, `validateOrigin` + double-submit CSRF, rate limiting, `authMiddleware`, centralized error handling, auth test suite | 37/37 unit & HTTP tests passed; `npm audit --omit=dev` clean (`0` vulns); live Atlas integration pending `MONGODB_URI` | **In Progress** |
-| **6** | Authentication API (Register, Login, JWT, Logout) | `bcrypt` hashing, JWT signing/verification middleware, `/api/auth/*` endpoints, duplicate email/username handling | Auth endpoints tested (happy paths + EC-02, EC-03, EC-04) | Not Started |
+| **5** | **Backend Authentication System** | Register, Login (email/username), `/me`, Logout, HttpOnly JWT cookies, `bcrypt` hashing, `validateOrigin` + double-submit CSRF, rate limiting, `authMiddleware`, centralized error handling, auth test suite | Conditionally approved by owner (live Atlas integration pending `MONGODB_URI`) | **Complete** *(conditional — live Atlas pending)* |
+| **6** | **Frontend Authentication System** | Login, Signup, `AuthContext`, CSRF Axios interceptor, `ProtectedRoute`, `GuestRoute`, `AuthLayout`, `PasswordInput`, `LoadingScreen`, `FeedPlaceholder`, Vitest suite (13 tests), build & docs | 13/13 Vitest tests passed, `vite build` clean (`0` vulns); manual browser & live Atlas E2E pending | **In Progress** |
 | **7** | Posts CRUD & Cloudinary Image Upload API | `POST/GET/PATCH/DELETE /api/posts`, owner-only auth checks, image upload/replacement/cleanup compensating logic | CRUD tested including EC-01, EC-05, EC-07 & Cloudinary URL storage | Not Started |
 | **8** | Likes & Embedded Comments API | Idempotent `POST/DELETE /api/posts/:postId/like` (`$addToSet`/`$pull`), `GET/POST/DELETE` embedded comments, rapid duplicate guard | Verified atomic likes (EC-06) & duplicate comment protection (EC-08) | Not Started |
 | **9** | Profiles, Follow/Unfollow & Search API | `/api/profiles/*`, `/api/users/*`, transactional follow/unfollow, followers/following lists, discovery, escaped-regex `/api/search` | Verified self-follow block, EC-09, pagination & search edge cases | Not Started |
@@ -91,6 +91,15 @@
   - Updated `app.js` CORS `allowedHeaders` (`X-CSRF-Token`) and mounted `/api/auth`.
   - Verified **37 / 37** unit & isolated HTTP tests (`database.test.js` + `auth.test.js`) and `0` production audit vulnerabilities.
   - Authored `docs/AUTHENTICATION_IMPLEMENTATION.md`; updated `docs/API_REQUIREMENTS.md` and `docs/ENVIRONMENT_SETUP.md`.
-- **Pending to close Phase 5:**
+## Phase 6 Progress Log
+
+- **Started:** 2026-12-26
+- **Completed in Phase 6 (pending owner review, manual browser check & live Atlas E2E):**
+  - Built `frontend/src/utils/authValidation.js`, updated `frontend/src/services/api.js` (in-memory CSRF + single-retry guard), created `authService.js`, `AuthContext.jsx`, `LoadingScreen.jsx`, `PasswordInput.jsx`, `AuthForm.jsx`, `ProtectedRoute.jsx`, `GuestRoute.jsx`, `AuthLayout.jsx`, `Login.jsx`, `Signup.jsx`, `FeedPlaceholder.jsx`, and updated `App.jsx` & `vite.config.js`.
+  - Installed Vitest + jsdom + React Testing Library (`0` vulnerabilities); **13 / 13** tests pass in `frontend/src/tests/auth.test.jsx`.
+  - `npm run build` passes cleanly in `5.27s`.
+  - Manual browser verification blocked (`DevToolsActivePort` not found — Chrome remote debugging not enabled). Live Atlas E2E blocked (`backend/.env` absent).
+  - Authored `docs/FRONTEND_AUTHENTICATION.md` and `docs/PHASE_6_TESTING.md`.
+- **Pending to close Phase 6:**
   - Project owner review & approval.
-  - Live MongoDB Atlas integration test pass once `backend/.env` is configured with `MONGODB_URI`.
+  - Manual browser visual/responsive check & live Atlas E2E flow verification.

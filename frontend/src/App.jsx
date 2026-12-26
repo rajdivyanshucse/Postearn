@@ -1,29 +1,18 @@
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext.jsx';
+import ProtectedRoute from './components/auth/ProtectedRoute.jsx';
+import GuestRoute from './components/auth/GuestRoute.jsx';
+import Login from './pages/Login.jsx';
+import Signup from './pages/Signup.jsx';
+import FeedPlaceholder from './pages/FeedPlaceholder.jsx';
 import styles from './App.module.css';
-
-function SetupPlaceholder() {
-  return (
-    <main className={styles.wrapper}>
-      <section className={styles.card}>
-        <h1 className={styles.title}>Postearn</h1>
-        <p className={styles.subtitle}>
-          Phase 3 foundation is running. Application features and screens will be built in upcoming
-          phases.
-        </p>
-        <div className={styles.status}>
-          Stack: React + Vite (JSX) &bull; React Router &bull; Axios &bull; CSS Modules
-        </div>
-      </section>
-    </main>
-  );
-}
 
 function NotFoundPlaceholder() {
   return (
     <main className={styles.wrapper}>
       <section className={styles.card}>
         <h1 className={styles.title}>404</h1>
-        <p className={styles.subtitle}>Route not found.</p>
+        <p className={styles.subtitle}>Page not found.</p>
         <p className={styles.status}>
           <Link to="/">Return home</Link>
         </p>
@@ -32,13 +21,44 @@ function NotFoundPlaceholder() {
   );
 }
 
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route
+        path="/login"
+        element={
+          <GuestRoute>
+            <Login />
+          </GuestRoute>
+        }
+      />
+      <Route
+        path="/signup"
+        element={
+          <GuestRoute>
+            <Signup />
+          </GuestRoute>
+        }
+      />
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <FeedPlaceholder />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="*" element={<NotFoundPlaceholder />} />
+    </Routes>
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<SetupPlaceholder />} />
-        <Route path="*" element={<NotFoundPlaceholder />} />
-      </Routes>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
     </BrowserRouter>
   );
 }
