@@ -1,0 +1,54 @@
+# Postearn — 20-Phase Development Tracker
+
+> **Governance Rule:** Only **Phase 1** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 2 until approved by the project owner.
+
+---
+
+## Status Legend
+
+| Status | Meaning |
+| :--- | :--- |
+| `Complete` | Work finished **and** verified against acceptance criteria/checks. |
+| `In Progress` | Active phase currently being executed or awaiting owner review. |
+| `Not Started` | Planned future phase; not yet started. |
+| `Blocked` | Cannot proceed until a dependency or owner decision is resolved. |
+
+---
+
+## Phase Roadmap (20 Phases)
+
+| Phase | Phase Name | Key Scope & Deliverables | Verification Gate | Status |
+| :-: | :--- | :--- | :--- | :---: |
+| **1** | **Project Discovery & Requirement Analysis** | Repo inspection, TaskPlanet reference check, 7 specification docs (`PROJECT_REQUIREMENTS`, `SCREEN_INVENTORY`, `USER_FLOWS`, `DATABASE_REQUIREMENTS`, `API_REQUIREMENTS`, `ACCEPTANCE_CRITERIA`, `PHASE_TRACKER`) | All 7 docs reviewed; open questions & PDF reference confirmed by owner | **In Progress** |
+| **2** | Architecture, Design System & Repo Setup | Finalize CSS vs MUI decision, TaskPlanet visual alignment, folder structure, `.gitignore`, `.env.example`, ESLint/Prettier rules | Approved architecture & visual guidelines; clean repo baseline | Not Started |
+| **3** | Backend Project Initialization | Initialize Node.js + Express app (`server/`), JS ES6+, core middleware (`cors`, `helmet`, JSON parser), error handler, `/api/health` | Server starts cleanly; `/api/health` returns expected JSON | Not Started |
+| **4** | Database Connection & Mongoose Models | Connect MongoDB Atlas; define strictly 2 models (`User`, `Post` with embedded `comments` & `likes`), validation rules, unique indexes | Atlas connected; verified exactly 2 collections exist | Not Started |
+| **5** | Backend Validation, Security & Upload Middleware | Request validation helpers, ObjectId checks, centralized error mapping, `multer` MIME/size guards, Cloudinary service wrapper, rate limiting | Invalid payloads, bad MIME, oversized files rejected properly | Not Started |
+| **6** | Authentication API (Register, Login, JWT, Logout) | `bcrypt` hashing, JWT signing/verification middleware, `/api/auth/*` endpoints, duplicate email/username handling | Auth endpoints tested (happy paths + EC-02, EC-03, EC-04) | Not Started |
+| **7** | Posts CRUD & Cloudinary Image Upload API | `POST/GET/PATCH/DELETE /api/posts`, owner-only auth checks, image upload/replacement/cleanup compensating logic | CRUD tested including EC-01, EC-05, EC-07 & Cloudinary URL storage | Not Started |
+| **8** | Likes & Embedded Comments API | Idempotent `POST/DELETE /api/posts/:postId/like` (`$addToSet`/`$pull`), `GET/POST/DELETE` embedded comments, rapid duplicate guard | Verified atomic likes (EC-06) & duplicate comment protection (EC-08) | Not Started |
+| **9** | Profiles, Follow/Unfollow & Search API | `/api/profiles/*`, `/api/users/*`, transactional follow/unfollow, followers/following lists, discovery, escaped-regex `/api/search` | Verified self-follow block, EC-09, pagination & search edge cases | Not Started |
+| **10** | Frontend Project Initialization & Routing | Initialize React + Vite (`client/`, JS/JSX only, no TS/Tailwind), router with all 13 routes, Not Found page, API client wrapper | Dev server builds/runs cleanly; zero TS/Tailwind dependencies | Not Started |
+| **11** | Layout Shell, Theme & Reusable UI Components | Desktop-first responsive shell (navbar, sidebars, mobile bottom nav), styling tokens, buttons, inputs, modals, skeletons, toasts | Responsive shell verified at `1440px`, `768px`, `375px` | Not Started |
+| **12** | Frontend Authentication & Session Management | Login & Signup screens, AuthContext, Protected/Guest route guards, JWT persistence, session-expiry redirect interceptor | Full register/login/reload/logout/expired-token flow verified | Not Started |
+| **13** | Social Feed Screen & Post Card Component | Shared feed, skeletons, empty/error states, pagination ("Load more"), optional All/Following tabs, owner menu, responsive cards | Feed displays real backend posts across desktop/tablet/mobile | Not Started |
+| **14** | Create Post & Edit Post Screens | Composer with live counters, image picker & preview, validation, upload progress, edit/replace/remove image flows | Text-only, image-only, text+image, edit & EC-01/EC-05 verified | Not Started |
+| **15** | Likes, Comments & Post Detail Screen | Immediate optimistic like/unlike with rollback, Post Comments page, immediate comment append, in-flight lock, delete confirmations | Instant UI updates, rollback, EC-06, EC-08 verified end-to-end | Not Started |
+| **16** | User Profile & Edit Profile Screens | Profile header/stats/posts, Edit Profile form with Cloudinary avatar upload & username conflict handling | Profile edits sync across navbar, profile & authored posts | Not Started |
+| **17** | Follow Graph, Discovery & Search Screens | Followers list, Following list, User Discovery grid, unified debounced Search Results (`All`/`Users`/`Posts`) synced to URL | End-to-end follow counts, lists, discovery & search verified | Not Started |
+| **18** | End-to-End QA, Edge Cases & Responsive Audit | Execute full `ACCEPTANCE_CRITERIA.md` checklist (all 10 edge cases, security review, a11y pass, cross-viewport & browser checks) | Zero critical/high defects; test matrix recorded | Not Started |
+| **19** | Production Deployment (Atlas, Render, Vercel) | Configure prod env vars, MongoDB Atlas IP/user access, deploy backend on Render, deploy frontend on Vercel, lock CORS allowlist | Live production smoke test passing; `/api/health` green | Not Started |
+| **20** | Final Polish, Documentation & Submission Prep | Production README, setup instructions, architecture overview, API summary, demo account info (if approved), final verification pass | Clean repo, verified live links, internship submission ready | Not Started |
+
+---
+
+## Phase 1 Progress Log
+
+- **Started:** 2026-12-26
+- **Completed in Phase 1 (pending owner verification):**
+  - Inspected repository (`C:\projects\Postearn\Postearn`) — confirmed empty Git repo (`main`, no commits yet, remote `origin` configured).
+  - Checked repository and parent directory for the 18-screenshot TaskPlanet PDF reference — **not found**; flagged explicitly in docs and final report.
+  - Authored all 7 required Phase 1 documents under `docs/`.
+- **Pending to close Phase 1:**
+  - Project owner review & approval of Phase 1 docs.
+  - Resolution of open questions in `docs/PROJECT_REQUIREMENTS.md` (especially TaskPlanet PDF reference, CSS vs MUI choice, image-only post rule, comment moderation rule, and JWT storage strategy).

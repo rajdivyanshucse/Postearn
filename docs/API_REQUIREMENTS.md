@@ -1,0 +1,498 @@
+# Postearn — REST API Requirements Specification
+
+> **Document Status:** Draft (Phase 1 — Discovery & Requirement Analysis)  
+> **Note:** Specifications only — no routes or controllers are implemented in Phase 1.
+
+---
+
+## 1. Global API Conventions
+
+- **Base URL:** `/api` (versioning prefix `/api/v1` optional; recommended `/api` for simplicity or `/api/v1` if confirmed). All endpoints below use `/api`.
+- **Content Types:**
+  - Standard requests & responses: `application/json`
+  - Image upload endpoints (`POST /api/posts`, `PATCH /api/posts/:postId`, `PATCH /api/profiles/me`): `multipart/form-data` (or JSON when no file is attached).
+- **Authentication Header:** `Authorization: Bearer <jwt_token>` (unless `HttpOnly` cookie strategy is selected in Phase 2/6).
+- **CORS:** Restricted to configured frontend origins (`http://localhost:5173` in dev, deployed Vercel URL in production).
+
+### Standard Response Envelopes
+
+**Success:**
+```json
+{
+  "success": true,
+  "message": "Optional human-readable message",
+  "data": { }
+}
+```
+
+**Error:**
+```json
+{
+  "success": false,
+  "error": {
+    "code": "MACHINE_READABLE_CODE",
+    "message": "Human-readable error description",
+    "details": []
+  }
+}
+```
+
+### Standard Pagination Query Parameters & Metadata
+- Query params: `?page=1&limit=10` (`limit` clamped between `1` and `50`).
+- Response metadata:
+```json
+"pagination": {
+  "page": 1,
+  "limit": 10,
+  "total": 42,
+  "totalPages": 5,
+  "hasMore": true
+}
+```
+
+### Common Error Codes Across Protected Endpoints
+- `400 Bad Request` — Invalid ObjectId format, validation failure, missing required fields.
+- `401 Unauthorized` — Missing JWT (`AUTH_REQUIRED`), malformed JWT (`INVALID_TOKEN`), expired JWT (`TOKEN_EXPIRED`).
+- `403 Forbidden` — Authenticated user is not authorized to modify/delete another user's resource (`FORBIDDEN`).
+- `404 Not Found` — Referenced user, post, or comment does not exist.
+- `429 Too Many Requests` — Rate limit exceeded (recommended on auth/write endpoints).
+- `500 Internal Server Error` — Unexpected server error (no stack trace in production).
+- `503 Service Unavailable` — MongoDB Atlas connection unavailable (`DB_UNAVAILABLE`).
+
+---
+
+## 2. System Health Endpoint
+
+### `GET /api/health`
+- **Auth:** Public
+- **Purpose:** Render uptime/health check and DB connectivity verification.
+- **Expected Response (`200 OK`):**
+  ```json
+  { "success": true, "data": { "status": "ok", "database": "connected", "uptime": 124.5 } }
+  ```
+- **Possible Errors:** `503 Service Unavailable` if MongoDB connection is down (`database: "disconnected"`).
+
+---
+
+## 3. Authentication Endpoints
+
+### `POST /api/auth/register`
+- **Auth:** Public
+- **Request Body (`application/json`):**
+  ```json
+  {
+    "name": "Aarav Sharma",
+    "username": "aarav_s",
+    "email": "aarav@example.com",
+    "password": "StrongPassword123"
+  }
+  ```
+- **Expected Response (`201 Created`):**
+  ```json
+  {
+    "success": true,
+    "message": "Account created successfully",
+    "data": {
+      "token": "<jwt>",
+      "user": {
+        "_id": "660f...",
+        "name": "Aarav Sharma",
+        "username": "aarav_s",
+        "email": "aarav@example.com",
+        "bio": "",
+        "profileImage": { "url": "" },
+        "followersCount": 0,
+        "followingCount": 0,
+        "createdAt": "2026-12-26T06:00:00.000Z"
+      }
+    }
+  }
+  ```
+- **Possible Errors:**
+  - `400 Bad Request` — Missing fields, invalid email, invalid username regex, password < 8 chars.
+  - `409 Conflict` — Email or username already registered (`DUPLICATE_EMAIL` / `DUPLICATE_USERNAME`).
+  - `500` / `503`.
+
+### `POST /api/auth/login`
+- **Auth:** Public
+- **Request Body (`application/json`):**
+  ```json
+  {
+    "email": "aarav@example.com",
+    "password": "StrongPassword123"
+  }
+  ```
+- **Expected Response (`200 OK`):** Same `{ token, user }` payload shape as register (`password` strictly excluded).
+- **Possible Errors:**
+  - `400 Bad Request` — Missing email or password.
+  - `401 Unauthorized` — Invalid email or password (generic `"Invalid email or password"` message to prevent user enumeration).
+  - `429 Too Many Requests` — Too many failed attempts.
+  - `500` / `503`.
+
+### `GET /api/auth/me`
+- **Auth:** Required
+- **Request Body / Params:** None.
+- **Expected Response (`200 OK`):** Returns sanitized current authenticated user with `followersCount`, `followingCount`, and `postsCount`.
+- **Possible Errors:** `401 Unauthorized` (missing, invalid, or expired token, or deleted user), `500` / `503`.
+
+### `POST /api/auth/logout`
+- **Auth:** Required (or lenient public ack)
+- **Request Body / Params:** None.
+- **Expected Response (`200 OK`):** `{ "success": true, "message": "Logged out successfully" }` (clears cookie if cookie auth is used; with Bearer JWT, client discards token).
+- **Possible Errors:** `500`.
+
+---
+
+## 4. Users & Discovery Endpoints
+
+### `GET /api/users`
+- **Auth:** Required
+- **Query Params:**
+  - `page` (default `1`)
+  - `limit` (default `12`, max `50`)
+  - `excludeSelf` (`true` | `false`, default `true`)
+  - `excludeFollowed` (`true` | `false`, default `false` — useful for "Who to Follow" widget)
+- **Expected Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "users": [
+        {
+          "_id": "6610...",
+          "name": "Priya Verma",
+          "username": "priya_v",
+          "bio": "Frontend dev",
+          "profileImage": { "url": "https://res.cloudinary.com/..." },
+          "followersCount": 14,
+          "followingCount": 8,
+          "isFollowing": false
+        }
+      ],
+      "pagination": { "page": 1, "limit": 12, "total": 25, "totalPages": 3, "hasMore": true }
+    }
+  }
+  ```
+- **Possible Errors:** `401`, `400` (invalid pagination query), `500` / `503`.
+
+### `GET /api/users/:id`
+- **Auth:** Required
+- **Path Params:** `id` (MongoDB `ObjectId`)
+- **Expected Response (`200 OK`):** Public user object (excluding `password` and `email`) with `followersCount`, `followingCount`, `postsCount`, `isFollowing`.
+- **Possible Errors:** `400` (invalid ObjectId), `401`, `404` (user not found), `500` / `503`.
+
+### `GET /api/users/:id/posts`
+- **Auth:** Required
+- **Path Params:** `id` (MongoDB `ObjectId`)
+- **Query Params:** `page` (default `1`), `limit` (default `10`)
+- **Expected Response (`200 OK`):** Paginated list of posts authored by `:id` sorted newest first, formatted identically to `GET /api/posts`.
+- **Possible Errors:** `400`, `401`, `404` (user not found), `500` / `503`.
+
+---
+
+## 5. Profiles Endpoints
+
+> Separating `/api/profiles/:username` and `/api/profiles/me` prevents Express route collisions with `/api/users/:id`.
+
+### `GET /api/profiles/:username`
+- **Auth:** Required
+- **Path Params:** `username` (lowercased/normalized lookup)
+- **Expected Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "user": {
+        "_id": "6610...",
+        "name": "Priya Verma",
+        "username": "priya_v",
+        "bio": "Frontend dev",
+        "profileImage": { "url": "https://res.cloudinary.com/..." },
+        "followersCount": 14,
+        "followingCount": 8,
+        "postsCount": 5,
+        "isFollowing": false,
+        "isOwnProfile": false,
+        "createdAt": "2026-12-20T10:00:00.000Z"
+      }
+    }
+  }
+  ```
+  *(Note: `email` omitted for other users; optionally included when `isOwnProfile` is `true`.)*
+- **Possible Errors:** `401`, `404` (user not found), `500` / `503`.
+
+### `PATCH /api/profiles/me`
+- **Auth:** Required
+- **Content-Type:** `multipart/form-data` (or `application/json` if no file)
+- **Request Fields:**
+  - `name` (optional string, 2–60 chars)
+  - `username` (optional string, 3–30 chars, `^[a-z0-9_]+$`)
+  - `bio` (optional string, 0–200 chars)
+  - `profileImage` (optional file: JPEG/PNG/WebP, max 5 MB)
+  - `removeImage` (optional boolean string `"true"`)
+- **Expected Response (`200 OK`):** Updated sanitized current user profile with new Cloudinary `profileImage.url`.
+- **Possible Errors:** `400` (validation error), `401`, `409` (`DUPLICATE_USERNAME`), `413` (file > 5 MB), `415` (unsupported image type), `502` (Cloudinary error), `500` / `503`.
+
+---
+
+## 6. Posts Endpoints
+
+### `GET /api/posts`
+- **Auth:** Required (feed is public to authenticated users)
+- **Query Params:**
+  - `page` (default `1`)
+  - `limit` (default `10`, max `30`)
+  - `filter` (`all` | `following`, default `all`)
+- **Expected Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "posts": [
+        {
+          "_id": "6620...",
+          "author": {
+            "_id": "660f...",
+            "name": "Aarav Sharma",
+            "username": "aarav_s",
+            "profileImage": { "url": "https://res.cloudinary.com/..." }
+          },
+          "content": "Excited to share my first Postearn update!",
+          "image": { "url": "https://res.cloudinary.com/..." },
+          "likesCount": 5,
+          "commentsCount": 2,
+          "hasLiked": true,
+          "isOwner": true,
+          "createdAt": "2026-12-26T06:10:00.000Z",
+          "updatedAt": "2026-12-26T06:10:00.000Z"
+        }
+      ],
+      "pagination": { "page": 1, "limit": 10, "total": 18, "totalPages": 2, "hasMore": true }
+    }
+  }
+  ```
+- **Possible Errors:** `400` (invalid filter/pagination), `401`, `500` / `503`.
+
+### `GET /api/posts/:postId`
+- **Auth:** Required
+- **Path Params:** `postId` (`ObjectId`)
+- **Query Params:** Optional `commentsLimit` (default `20`)
+- **Expected Response (`200 OK`):** Single post object (same fields as feed) plus `comments` array populated with each commenter's `{ _id, name, username, profileImage }`.
+- **Possible Errors:** `400` (invalid ObjectId), `401`, `404` (post not found), `500` / `503`.
+
+### `POST /api/posts`
+- **Auth:** Required
+- **Content-Type:** `multipart/form-data` (or `application/json` for text-only)
+- **Request Fields:**
+  - `content` (string, trimmed, max `1000` chars; required if no `image`)
+  - `image` (optional file: JPEG/PNG/WebP, max `5 MB`; required if `content` is empty)
+- **Expected Response (`201 Created`):** Newly created post object (populated `author`, `likesCount: 0`, `commentsCount: 0`, `hasLiked: false`, `isOwner: true`).
+- **Possible Errors:** `400` (empty post or text too long), `401`, `413` (file > 5 MB), `415` (unsupported image MIME type), `502` (Cloudinary upload failure), `500` / `503`.
+
+### `PATCH /api/posts/:postId`
+- **Auth:** Required (**Owner only**)
+- **Content-Type:** `multipart/form-data` (or `application/json`)
+- **Path Params:** `postId` (`ObjectId`)
+- **Request Fields:**
+  - `content` (optional string, max `1000` chars)
+  - `image` (optional replacement file: JPEG/PNG/WebP, max `5 MB`)
+  - `removeImage` (optional `"true"` to clear existing image)
+  - *Invariant:* Resulting post must still have non-empty `content` OR an `image`.
+- **Expected Response (`200 OK`):** Updated post object.
+- **Possible Errors:** `400` (invalid ID, empty resulting post, validation error), `401`, `403` (not post author), `404` (post not found), `413`, `415`, `502` (Cloudinary error), `500` / `503`.
+
+### `DELETE /api/posts/:postId`
+- **Auth:** Required (**Owner only**)
+- **Path Params:** `postId` (`ObjectId`)
+- **Expected Response (`200 OK`):** `{ "success": true, "message": "Post deleted successfully", "data": { "postId": "6620..." } }`
+- **Side Effect:** Deletes associated Cloudinary image (best-effort) using stored `publicId`.
+- **Possible Errors:** `400` (invalid ID), `401`, `403` (not post author), `404` (post not found), `500` / `503`.
+
+---
+
+## 7. Likes Endpoints
+
+Using explicit idempotent `POST` (like) and `DELETE` (unlike) endpoints prevents duplicate likes even if a client retries or double-clicks.
+
+### `POST /api/posts/:postId/like`
+- **Auth:** Required
+- **Path Params:** `postId` (`ObjectId`)
+- **Implementation Rule:** Atomic `$addToSet: { likes: req.user.id }`. Repeating this call leaves `likes` unchanged (no duplicate).
+- **Expected Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "data": { "postId": "6620...", "likesCount": 6, "hasLiked": true }
+  }
+  ```
+- **Possible Errors:** `400` (invalid ID), `401`, `404` (post not found), `500` / `503`.
+
+### `DELETE /api/posts/:postId/like`
+- **Auth:** Required
+- **Path Params:** `postId` (`ObjectId`)
+- **Implementation Rule:** Atomic `$pull: { likes: req.user.id }`. Repeating when not liked is a safe no-op returning current count.
+- **Expected Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "data": { "postId": "6620...", "likesCount": 5, "hasLiked": false }
+  }
+  ```
+- **Possible Errors:** `400` (invalid ID), `401`, `404` (post not found), `500` / `503`.
+
+---
+
+## 8. Comments Endpoints
+
+### `GET /api/posts/:postId/comments`
+- **Auth:** Required
+- **Path Params:** `postId` (`ObjectId`)
+- **Query Params:** `page` (default `1`), `limit` (default `20`, max `50`)
+- **Expected Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "comments": [
+        {
+          "_id": "6630...",
+          "author": {
+            "_id": "6610...",
+            "name": "Priya Verma",
+            "username": "priya_v",
+            "profileImage": { "url": "https://res.cloudinary.com/..." }
+          },
+          "text": "Awesome post!",
+          "isOwner": false,
+          "createdAt": "2026-12-26T06:15:00.000Z"
+        }
+      ],
+      "pagination": { "page": 1, "limit": 20, "total": 2, "totalPages": 1, "hasMore": false }
+    }
+  }
+  ```
+- **Possible Errors:** `400`, `401`, `404` (post not found), `500` / `503`.
+
+### `POST /api/posts/:postId/comments`
+- **Auth:** Required
+- **Path Params:** `postId` (`ObjectId`)
+- **Request Body (`application/json`):**
+  ```json
+  {
+    "text": "Awesome post!",
+    "clientRequestId": "optional-uuid-for-idempotency"
+  }
+  ```
+  *(Note: Duplicate rapid submissions are guarded by frontend in-flight lock + optional server-side short-window check against identical `(postId, author, text)` within a few seconds without requiring a third MongoDB collection.)*
+- **Expected Response (`201 Created`):**
+  ```json
+  {
+    "success": true,
+    "message": "Comment added",
+    "data": {
+      "comment": {
+        "_id": "6630...",
+        "author": { "_id": "660f...", "name": "Aarav Sharma", "username": "aarav_s", "profileImage": { "url": "" } },
+        "text": "Awesome post!",
+        "isOwner": true,
+        "createdAt": "2026-12-26T06:15:00.000Z"
+      },
+      "commentsCount": 3
+    }
+  }
+  ```
+- **Possible Errors:** `400` (empty/whitespace text, > 500 chars, invalid postId), `401`, `404` (post not found), `409` (duplicate rapid submission rejected if guard triggers), `500` / `503`.
+
+### `DELETE /api/posts/:postId/comments/:commentId`
+- **Auth:** Required (**Comment author**; post-owner moderation TBD)
+- **Path Params:** `postId` (`ObjectId`), `commentId` (`ObjectId`)
+- **Expected Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "message": "Comment deleted",
+    "data": { "postId": "6620...", "commentId": "6630...", "commentsCount": 2 }
+  }
+  ```
+- **Possible Errors:** `400` (invalid IDs), `401`, `403` (not authorized to delete this comment), `404` (post or comment not found), `500` / `503`.
+
+---
+
+## 9. Follow / Unfollow Endpoints
+
+### `POST /api/users/:id/follow`
+- **Auth:** Required
+- **Path Params:** `id` (target user `ObjectId`)
+- **Implementation Rule:** Reject if `id === req.user.id` (`400 SELF_FOLLOW_NOT_ALLOWED`). Use MongoDB transaction with `$addToSet` on both `currentUser.following` and `targetUser.followers`.
+- **Expected Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "targetUserId": "6610...",
+      "isFollowing": true,
+      "followersCount": 15,
+      "followingCount": 9
+    }
+  }
+  ```
+  *(Where `followersCount` is target user's updated count and `followingCount` is current user's updated count.)*
+- **Possible Errors:** `400` (invalid ID or self-follow), `401`, `404` (target user not found), `500` / `503`.
+
+### `DELETE /api/users/:id/follow`
+- **Auth:** Required
+- **Path Params:** `id` (target user `ObjectId`)
+- **Implementation Rule:** Reject if `id === req.user.id` (`400`). Use MongoDB transaction with `$pull` on both `currentUser.following` and `targetUser.followers`.
+- **Expected Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "targetUserId": "6610...",
+      "isFollowing": false,
+      "followersCount": 14,
+      "followingCount": 8
+    }
+  }
+  ```
+- **Possible Errors:** `400`, `401`, `404` (target user not found), `500` / `503`.
+
+### `GET /api/users/:id/followers`
+- **Auth:** Required
+- **Path Params:** `id` (`ObjectId`)
+- **Query Params:** `page` (default `1`), `limit` (default `20`, max `50`)
+- **Expected Response (`200 OK`):** Paginated list of follower user cards (`_id`, `name`, `username`, `bio`, `profileImage`, `isFollowing`).
+- **Possible Errors:** `400`, `401`, `404` (user not found), `500` / `503`.
+
+### `GET /api/users/:id/following`
+- **Auth:** Required
+- **Path Params:** `id` (`ObjectId`)
+- **Query Params:** `page` (default `1`), `limit` (default `20`, max `50`)
+- **Expected Response (`200 OK`):** Paginated list of followed user cards (`_id`, `name`, `username`, `bio`, `profileImage`, `isFollowing`).
+- **Possible Errors:** `400`, `401`, `404` (user not found), `500` / `503`.
+
+---
+
+## 10. Search Endpoint
+
+### `GET /api/search`
+- **Auth:** Required
+- **Query Params:**
+  - `q` (required non-empty trimmed string, min `1`, max `100` chars; regex metacharacters escaped server-side)
+  - `type` (`all` | `users` | `posts`, default `all`)
+  - `page` (default `1`)
+  - `limit` (default `10`, max `30`)
+- **Expected Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "query": "react",
+      "type": "all",
+      "users": [],
+      "posts": [],
+      "pagination": { "page": 1, "limit": 10, "totalUsers": 2, "totalPosts": 5, "hasMoreUsers": false, "hasMorePosts": false }
+    }
+  }
+  ```
+- **Possible Errors:** `400` (missing/empty or overly long `q`, invalid `type`), `401`, `500` / `503`.

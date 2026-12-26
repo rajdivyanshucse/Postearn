@@ -1,0 +1,84 @@
+# Postearn — Acceptance Criteria
+
+> **Document Status:** Draft (Phase 1 — Discovery & Requirement Analysis)  
+> All criteria must be objectively verified during testing phases before marking any phase **Complete**.
+
+---
+
+## 1. Feature Acceptance Criteria
+
+### 1.1 Authentication & Sessions (`AC-AUTH`)
+- **AC-AUTH-01 (Registration):** Given valid `name`, unique `username`, unique `email`, and `password` (`>= 8` chars), `POST /api/auth/register` returns `201 Created`, creates a document in `users` with a `bcrypt`-hashed password (never plain text), omits `password` from the response, issues a valid JWT, and redirects the user to `/feed`.
+- **AC-AUTH-02 (Login):** Given valid credentials, `POST /api/auth/login` returns `200 OK` with a JWT and sanitized user profile, stores session state, and loads `/feed`.
+- **AC-AUTH-03 (Session Persistence):** Refreshing the browser on any protected route keeps the authenticated user signed in as long as their JWT is valid (`GET /api/auth/me` returns `200`).
+- **AC-AUTH-04 (Protected Route Guard):** Visiting `/feed`, `/posts/new`, `/profile/:username`, `/discover`, or `/search` without a valid session redirects immediately to `/login` without flashing private data.
+- **AC-AUTH-05 (Logout):** Clicking Logout clears stored authentication state and redirects to `/login`. Subsequent access to protected routes redirects back to `/login`.
+- **AC-AUTH-06 (Password Secrecy):** No API endpoint, error message, or log entry ever exposes raw passwords or bcrypt hashes.
+
+### 1.2 Social Feed (`AC-FEED`)
+- **AC-FEED-01 (Public Authenticated Feed):** Authenticated users see posts created by all users sorted newest first (`createdAt: -1`).
+- **AC-FEED-02 (Pagination):** Initial request loads at most `10` posts (configurable `limit`). Triggering "Load more" appends the next page without duplicating post cards.
+- **AC-FEED-03 (Card Data Accuracy):** Each card displays author avatar/name/`@username`, timestamp, text, optional Cloudinary image, accurate `likesCount`, accurate `commentsCount`, and accurate `hasLiked` state for the current user.
+- **AC-FEED-04 (Empty & Error States):** Empty feed displays a friendly prompt with a Create Post CTA. Network/API failures display an error banner with a working Retry action.
+
+### 1.3 Post Creation & Image Upload (`AC-POST`)
+- **AC-POST-01 (Text-Only Post):** Submitting trimmed non-empty text (up to `1000` chars) creates a post in `posts` (`201 Created`) and displays it at the top of `/feed`.
+- **AC-POST-02 (Image-Only & Text+Image Post):** Uploading a valid image (JPEG, PNG, or WebP, `<= 5 MB`) with or without text stores the asset on Cloudinary, persists only `{ url, publicId }` in MongoDB, and renders the image immediately in the feed.
+- **AC-POST-03 (Double-Submit Prevention):** The Publish button disables immediately on click and remains disabled until the request resolves or fails.
+
+### 1.4 Edit & Delete Post (`AC-MANAGE`)
+- **AC-MANAGE-01 (Owner Edit):** Post authors can edit their own post's text, replace its image, or remove its image (provided either text or image remains). Changes return `200 OK` and appear across feed and detail views.
+- **AC-MANAGE-02 (Owner Delete):** Post authors can delete their own post after confirming a confirmation dialog. The document is removed from `posts`, the UI removes the card immediately/after confirmation, and best-effort Cloudinary deletion runs for any attached `publicId`.
+- **AC-MANAGE-03 (Owner UI Visibility):** Edit and Delete controls appear **only** on posts where `isOwner === true`.
+
+### 1.5 Likes & Unlikes (`AC-LIKE`)
+- **AC-LIKE-01 (Immediate Like Update):** Clicking Like toggles active visual state and increments `likesCount` **immediately** in the UI, persisting `req.user.id` in `Post.likes`.
+- **AC-LIKE-02 (Immediate Unlike Update):** Clicking Like again toggles inactive state and decrements `likesCount` **immediately**, removing `req.user.id` from `Post.likes`.
+- **AC-LIKE-03 (Rollback on Failure):** If the like/unlike API call fails, the UI reverts `hasLiked` and `likesCount` to their previous values and shows an error notification.
+
+### 1.6 Comments (`AC-COMMENT`)
+- **AC-COMMENT-01 (Add Comment):** Submitting valid trimmed text (`1–500` chars) appends an embedded subdocument inside `Post.comments`, returns `201 Created`, updates `commentsCount`, and displays the new comment **immediately** in the thread.
+- **AC-COMMENT-02 (Embedded Storage):** Comments are stored strictly inside `posts.comments[]` — verified by confirming MongoDB contains only `users` and `posts` collections.
+- **AC-COMMENT-03 (Delete Comment):** Authorized user (comment author; post-owner moderation TBD) can delete a comment (`200 OK`), removing it from `Post.comments` and decrementing `commentsCount` immediately.
+
+### 1.7 Profiles, Follow Graph, Discovery & Search (`AC-SOCIAL`)
+- **AC-SOCIAL-01 (View Profile):** `/profile/:username` shows avatar, name, `@username`, bio, post count, follower count, following count, and that user's posts.
+- **AC-SOCIAL-02 (Edit Profile):** Users can update own `name`, `username`, `bio`, and `profileImage` (uploaded to Cloudinary). Changes update AuthContext and render immediately in navbar, profile, and authored posts.
+- **AC-SOCIAL-03 (Follow / Unfollow):** Clicking Follow on another user adds the relationship to both `currentUser.following` and `targetUser.followers` atomically (`200 OK`) and updates counters immediately. Self-follow returns `400`.
+- **AC-SOCIAL-04 (Followers / Following Lists):** Both lists load accurately from the `users` collection arrays with working pagination and Follow/Following actions.
+- **AC-SOCIAL-05 (User Discovery):** `/discover` lists paginated users (excluding current user) with Follow/Following toggles.
+- **AC-SOCIAL-06 (Search):** `/search?q=...` returns matching users (by name/username) and posts (by content) with case-insensitive partial matching, safely escaped regex handling, URL persistence, and clear empty-result feedback.
+
+### 1.8 Architecture, Responsive UI & Deployment (`AC-SYS`)
+- **AC-SYS-01 (Tech Stack Compliance):** Repository contains **zero** TypeScript files, **zero** Tailwind CSS dependencies/classes, and **strictly two** MongoDB collections (`users`, `posts`).
+- **AC-SYS-02 (Responsiveness):** All 13 screens render cleanly with no horizontal overflow or clipped interactive controls at `1440px` (desktop), `768px` (tablet), and `375px` (mobile).
+- **AC-SYS-03 (404 Handling):** Visiting an unknown route displays the Not Found page with a working navigation button.
+- **AC-SYS-04 (Deployment Verification):** Frontend deployed on Vercel, backend deployed on Render, database connected to MongoDB Atlas, `GET /api/health` returns `200 OK` with `database: "connected"`, and CORS allows only approved origins.
+
+---
+
+## 2. Mandatory Edge-Case Acceptance Criteria
+
+| ID | Edge Case | Scenario / Input | Expected Backend Response | Expected Database / Media State | Expected Frontend Behavior |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **EC-01** | **Empty post** | User submits post with `content: ""` or whitespace `"   "` and **no** image (or removes both text and image when editing). | `400 Bad Request` (`VALIDATION_ERROR`: post must include text or an image). | No document created or updated; no Cloudinary upload triggered. | Submit blocked/inline error shown; user remains on composer. |
+| **EC-02** | **Duplicate email** | User registers with an email already in `users` (including different casing, e.g., `User@Mail.com` vs `user@mail.com`). | `409 Conflict` (`DUPLICATE_EMAIL`). | Existing user document unchanged; still only 1 document with that normalized email. | Error banner displays clear message ("Email is already registered"); form inputs preserved. |
+| **EC-03** | **Invalid credentials** | User attempts login with wrong password or unregistered email. | `401 Unauthorized` (`INVALID_CREDENTIALS`: generic `"Invalid email or password"`). | No session created; no password hint leaked. | Shows generic error alert; password field cleared or ready for retry; remains on `/login`. |
+| **EC-04** | **Expired JWT** | Authenticated request sent with an expired or tampered JWT token. | `401 Unauthorized` (`TOKEN_EXPIRED` or `INVALID_TOKEN`). | No read/write executed on protected resources. | Frontend clears stored token and user state, redirects to `/login`, shows "Your session has expired. Please log in again." |
+| **EC-05** | **Invalid image** | User attempts to upload a non-image file (e.g., `.pdf`, `.exe`, `.svg`), corrupted file, or image `> 5 MB` on post/profile upload. | `415 Unsupported Media Type` (bad MIME/type) or `413 Payload Too Large` (oversized). | Nothing uploaded to Cloudinary; no DB mutation. | Client rejects immediately before upload when detectable, or displays server error while keeping text intact. |
+| **EC-06** | **Duplicate likes** | User rapidly double-clicks Like or sends two parallel `POST /api/posts/:postId/like` requests. | Both return `200 OK` idempotently with identical `likesCount` and `hasLiked: true`. | `Post.likes` contains the user's `ObjectId` **at most once** (enforced via `$addToSet`). | UI displays active liked state and exact single-counted increment (`+1`, never `+2`). |
+| **EC-07** | **Unauthorized post deletion** | User A attempts `DELETE /api/posts/:postId` (or `PATCH`) for a post authored by User B (via direct API call or URL). | `403 Forbidden` (`FORBIDDEN`). | Post document and Cloudinary image remain completely intact. | UI hides owner controls on others' posts; if reached via API/direct edit URL, shows clear permission error and redirects safely. |
+| **EC-08** | **Duplicate comments submission** | User double-clicks Submit on a comment or retries immediately with identical `(postId, author, text)`. | First request returns `201 Created`; duplicate rapid request is blocked by UI in-flight lock and rejected/deduplicated by short-window server guard (`409` or ignored). | Only **one** embedded comment subdocument is stored in `Post.comments`. | Submit button locks while request is pending; comment appears exactly once with accurate `commentsCount`. |
+| **EC-09** | **Non-existent users** | Request to `/api/profiles/does_not_exist`, `/api/users/<valid-missing-ObjectId>`, follow/followers/following for deleted user, or malformed ObjectId. | `404 Not Found` (`USER_NOT_FOUND`) for missing user; `400 Bad Request` (`INVALID_ID`) for malformed ObjectId. | No document modified; no partial follow arrays created. | Profile page renders clean "User not found" state with CTA back to Feed or Discover; no crash or blank screen. |
+| **EC-10** | **Database connection failure** | MongoDB Atlas is unreachable, connection string is misconfigured, or connection drops during runtime. | `GET /api/health` returns `503 Service Unavailable`; data endpoints fail gracefully with `503` (`DB_UNAVAILABLE`) and no raw connection string/stack trace leaked. | No partial or corrupted state reported as success. | Frontend displays friendly temporary-unavailability message with a Retry button; app never crashes to a white screen. |
+
+---
+
+## 3. Additional Minor Edge Cases to Verify
+- Self-follow attempt (`POST /api/users/:myId/follow`) returns `400 Bad Request` and leaves arrays untouched.
+- Duplicate username registration or edit (`409 Conflict`, case-insensitive).
+- Reserved username attempt (`edit`, `me`, `settings`, `admin`) returns `400 Bad Request`.
+- Search query containing regex special characters (e.g., `c++`, `.*`, `[a-z]`) does not crash MongoDB or cause ReDoS.
+- Very long text (> `1000` chars post / > `500` chars comment / > `200` chars bio) rejected cleanly with clear feedback.
+- Cloudinary outage returns `502` without saving a broken image URL or leaving an empty orphan post.
+- Cross-tab / stale-session actions gracefully handle `401` or `404` when a post was deleted in another tab.
