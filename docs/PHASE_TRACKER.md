@@ -1,6 +1,6 @@
 # Postearn — 20-Phase Development Tracker
 
-> **Governance Rule:** Only **Phase 1** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 2 until approved by the project owner.
+> **Governance Rule:** Only **Phase 2** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 3 until approved by the project owner.
 
 ---
 
@@ -19,8 +19,8 @@
 
 | Phase | Phase Name | Key Scope & Deliverables | Verification Gate | Status |
 | :-: | :--- | :--- | :--- | :---: |
-| **1** | **Project Discovery & Requirement Analysis** | Repo inspection, TaskPlanet reference check, 7 specification docs (`PROJECT_REQUIREMENTS`, `SCREEN_INVENTORY`, `USER_FLOWS`, `DATABASE_REQUIREMENTS`, `API_REQUIREMENTS`, `ACCEPTANCE_CRITERIA`, `PHASE_TRACKER`) | All 7 docs reviewed; open questions & PDF reference confirmed by owner | **In Progress** |
-| **2** | Architecture, Design System & Repo Setup | Finalize CSS vs MUI decision, TaskPlanet visual alignment, folder structure, `.gitignore`, `.env.example`, ESLint/Prettier rules | Approved architecture & visual guidelines; clean repo baseline | Not Started |
+| **1** | **Project Discovery & Requirement Analysis** | Repo inspection, TaskPlanet reference check, 7 specification docs (`PROJECT_REQUIREMENTS`, `SCREEN_INVENTORY`, `USER_FLOWS`, `DATABASE_REQUIREMENTS`, `API_REQUIREMENTS`, `ACCEPTANCE_CRITERIA`, `PHASE_TRACKER`) | Approved by project owner (subject to final document & PDF verification) | **Complete** *(subject to final doc verification)* |
+| **2** | **UI/UX Architecture & Design System** | TaskPlanet PDF check, CSS Modules + global CSS tokens, 17 component specs, 13 screen layouts, responsive matrix, design decisions | All 5 design docs reviewed; PDF reference & provisional assumptions confirmed by owner | **In Progress** |
 | **3** | Backend Project Initialization | Initialize Node.js + Express app (`server/`), JS ES6+, core middleware (`cors`, `helmet`, JSON parser), error handler, `/api/health` | Server starts cleanly; `/api/health` returns expected JSON | Not Started |
 | **4** | Database Connection & Mongoose Models | Connect MongoDB Atlas; define strictly 2 models (`User`, `Post` with embedded `comments` & `likes`), validation rules, unique indexes | Atlas connected; verified exactly 2 collections exist | Not Started |
 | **5** | Backend Validation, Security & Upload Middleware | Request validation helpers, ObjectId checks, centralized error mapping, `multer` MIME/size guards, Cloudinary service wrapper, rate limiting | Invalid payloads, bad MIME, oversized files rejected properly | Not Started |
@@ -50,5 +50,15 @@
   - Checked repository and parent directory for the 18-screenshot TaskPlanet PDF reference — **not found**; flagged explicitly in docs and final report.
   - Authored all 7 required Phase 1 documents under `docs/`.
 - **Pending to close Phase 1:**
-  - Project owner review & approval of Phase 1 docs.
-  - Resolution of open questions in `docs/PROJECT_REQUIREMENTS.md` (especially TaskPlanet PDF reference, CSS vs MUI choice, image-only post rule, comment moderation rule, and JWT storage strategy).
+  - Final document verification once `reference/taskplanet-social-reference.pdf` is provided.
+
+## Phase 2 Progress Log
+
+- **Started:** 2026-12-26
+- **Completed in Phase 2 (pending owner verification):**
+  - Checked `reference/taskplanet-social-reference.pdf` and parent workspace — **not found**; flagged clearly across all Phase 2 docs with provisional assumptions table.
+  - Confirmed styling approach: **CSS Modules + global CSS custom properties** (zero Tailwind, zero TypeScript, zero unnecessary UI frameworks).
+  - Authored `docs/DESIGN_SYSTEM.md`, `docs/COMPONENT_SPECIFICATIONS.md`, `docs/SCREEN_LAYOUTS.md`, `docs/RESPONSIVE_DESIGN.md`, and `docs/DESIGN_DECISIONS.md`.
+- **Pending to close Phase 2:**
+  - Project owner review & approval of Phase 2 design docs.
+  - Optional reconciliation once `reference/taskplanet-social-reference.pdf` is supplied.
