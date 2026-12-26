@@ -1,16 +1,23 @@
-import { createTextPost } from '../services/postService.js';
+import { createPostRecord } from '../services/postService.js';
 import { validateCreatePostInput } from '../utils/postValidators.js';
 
-export const createPost = async (req, res, next) => {
+export const createPostHandler = (deps = {}) => async (req, res, next) => {
   try {
-    const { content } = validateCreatePostInput(req.body);
+    const validatedImage = req.validatedImage || null;
+    const { content } = validateCreatePostInput(req.body, {
+      hasImage: Boolean(validatedImage),
+    });
 
     // Author identity is derived exclusively from authenticated req.userId
-    const post = await createTextPost({
-      authorId: req.userId,
-      author: req.user,
-      content,
-    });
+    const post = await createPostRecord(
+      {
+        authorId: req.userId,
+        author: req.user,
+        content,
+        image: validatedImage,
+      },
+      deps
+    );
 
     res.status(201).json({
       success: true,
@@ -23,3 +30,5 @@ export const createPost = async (req, res, next) => {
     next(error);
   }
 };
+
+export const createPost = createPostHandler();

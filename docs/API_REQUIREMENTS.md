@@ -280,13 +280,42 @@
 - **Possible Errors:** `400` (invalid ObjectId), `401`, `404` (post not found), `500` / `503`.
 
 ### `POST /api/posts`
-> **Phase 8 Implementation Note:** Currently accepts **text-only JSON** (`{ "content": "..." }`). Image uploads (`multipart/form-data` + Cloudinary) are deferred to **Phase 9**. Public feed (`GET /api/posts`) is deferred to **Phase 10**.
+> **Phase 9 Implementation Note:** Supports **text-only** (`application/json`), **image-only** (`multipart/form-data`), and **text + image** (`multipart/form-data`) posts via server-side Cloudinary upload. Public feed (`GET /api/posts`) is deferred to **Phase 10**.
 - **Auth:** Required (`validateOrigin`, `verifyCsrfToken`, `requireAuth`)
-- **Content-Type:** `application/json`
-- **Allowed Request Field (strict allowlist):**
-  - `content` (string, trimmed, non-empty, max `1000` chars). Rejects any injected `author`, `userId`, `likes`, `comments`, `image`, or timestamp fields (`400 UNSUPPORTED_POST_FIELD`).
-- **Expected Response (`201 Created`):** Newly created post with `_id`, `content`, safe `author` (`_id`, `name`, `username`, `profileImage.url`), `likes: []`, `comments: []`, and `createdAt`.
-- **Possible Errors:** `400 VALIDATION_ERROR` / `UNSUPPORTED_POST_FIELD`, `401 AUTH_REQUIRED`, `403 UNTRUSTED_ORIGIN` / `INVALID_CSRF_TOKEN`, `500`.
+- **Content-Type:** `application/json` (text-only) **or** `multipart/form-data` (image-only / text + image)
+- **Allowed Fields (strict allowlist):**
+  - `content` (optional string, trimmed, max `1000` chars; required if no `image`)
+  - `image` (optional single file: JPEG, PNG, or WebP, max `5 MB`, validated via magic-byte signature; required if no `content`)
+  - Rejects any injected `author`, `userId`, `likes`, `comments`, `imageUrl`, `publicId`, or timestamps (`400 UNSUPPORTED_POST_FIELD`).
+- **Examples:**
+  - *Text-only (`application/json`):* `{ "content": "Hello Postearn!" }`
+  - *Image-only (`multipart/form-data`):* `image=<file>`
+  - *Text + Image (`multipart/form-data`):* `content="Photo caption!"`, `image=<file>`
+- **Expected Response (`201 Created`):**
+  ```json
+  {
+    "success": true,
+    "message": "Post created successfully.",
+    "data": {
+      "post": {
+        "_id": "6611223344556677889900bb",
+        "content": "Photo caption!",
+        "image": { "url": "https://res.cloudinary.com/<cloud>/image/upload/.../postearn/posts/sample.jpg" },
+        "author": {
+          "_id": "660f112233445566778899aa",
+          "name": "Aarav Sharma",
+          "username": "aarav_sharma",
+          "profileImage": { "url": "" }
+        },
+        "likes": [],
+        "comments": [],
+        "createdAt": "2026-12-26T07:40:00.000Z"
+      }
+    }
+  }
+  ```
+  *(For text-only posts, `image.url` is `""`. Internal `publicId` is stored in MongoDB for future cleanup and omitted from public responses.)*
+- **Possible Errors:** `400 VALIDATION_ERROR` / `UNSUPPORTED_POST_FIELD` / `INVALID_UPLOAD`, `401 AUTH_REQUIRED`, `403 UNTRUSTED_ORIGIN` / `INVALID_CSRF_TOKEN`, `413 IMAGE_TOO_LARGE`, `415 UNSUPPORTED_IMAGE_TYPE` / `INVALID_IMAGE_SIGNATURE`, `502 CLOUDINARY_UPLOAD_FAILED`, `503 CLOUDINARY_NOT_CONFIGURED`, `500`.
 
 ### `PATCH /api/posts/:postId`
 - **Auth:** Required (**Owner only**)

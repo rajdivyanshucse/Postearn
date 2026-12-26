@@ -1,11 +1,23 @@
 import { Router } from 'express';
-import { createPost } from '../controllers/postController.js';
+import { createPostHandler } from '../controllers/postController.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
 import { validateOrigin, verifyCsrfToken } from '../middleware/csrfMiddleware.js';
+import { handlePostImageUpload } from '../middleware/uploadMiddleware.js';
 
-const router = Router();
+export const createPostRouter = (deps = {}) => {
+  const router = Router();
 
-// Phase 8 scope: text-post creation only (image uploads Phase 9, public feed Phase 10)
-router.post('/', validateOrigin, verifyCsrfToken, requireAuth, createPost);
+  // Order enforces origin, CSRF, and auth BEFORE buffering up to 5 MB multipart uploads
+  router.post(
+    '/',
+    validateOrigin,
+    verifyCsrfToken,
+    requireAuth,
+    handlePostImageUpload,
+    createPostHandler(deps)
+  );
 
-export default router;
+  return router;
+};
+
+export default createPostRouter();

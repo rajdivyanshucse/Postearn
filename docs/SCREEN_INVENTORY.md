@@ -123,7 +123,7 @@
 ---
 
 ### 4. Create Post (`/posts/new`)
-> **Phase 8 Implementation Note:** Reusable text-only `PostComposer` component is currently integrated into the authenticated home `FeedPlaceholder` (`/`) with a temporary `"Recently created"` section. Image upload is deferred to **Phase 9**, and the public social feed is deferred to **Phase 10**.
+> **Phase 9 Implementation Note:** Reusable `PostComposer` supports text-only, image-only, and text + image posts (JPEG/PNG/WebP up to 5 MB, local preview with object-URL cleanup) integrated into `FeedPlaceholder` (`/`). Public social feed (`GET /api/posts`) is deferred to **Phase 10**.
 - **Purpose:** Allow authenticated users to compose and publish a new text and/or image post.
 - **Main Components:**
   - Page header with back button

@@ -54,11 +54,101 @@
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
 }
 
+.hiddenFileInput {
+  display: none;
+}
+
+.previewWrapper {
+  position: relative;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg-card);
+}
+
+.previewImage {
+  width: 100%;
+  max-height: 360px;
+  object-fit: cover;
+  display: block;
+}
+
+.removeImageButton {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-3);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: rgba(15, 23, 42, 0.78);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.removeImageButton:hover:not(:disabled) {
+  background-color: rgba(15, 23, 42, 0.92);
+}
+
+.removeImageButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.previewMeta {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  background-color: var(--color-bg-card);
+  border-top: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+
 .footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.leftControls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.photoButton {
+  height: 36px;
+  padding: 0 var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.photoButton:hover:not(:disabled) {
+  background-color: var(--color-secondary-subtle);
+  border-color: #94a3b8;
+}
+
+.photoButton:disabled {
+  color: var(--color-disabled-text);
+  background-color: var(--color-bg-surface);
+  cursor: not-allowed;
 }
 
 .counter {
@@ -133,6 +223,12 @@
   font-size: 13px;
 }
 
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -144,7 +240,12 @@
     font-size: 16px;
   }
 
+  .photoButton,
   .submitButton {
     height: 44px;
+  }
+
+  .removeImageButton {
+    min-height: 36px;
   }
 }

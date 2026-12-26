@@ -23,7 +23,7 @@
 
 ### 1.3 Post Creation & Image Upload (`AC-POST`)
 - **AC-POST-01 (Text-Only Post — Phase 8):** Submitting trimmed non-empty text (`1–1000` chars) via `POST /api/posts` (with `validateOrigin`, `verifyCsrfToken`, `requireAuth`) creates a post in `posts` (`201 Created`), derives `author` exclusively from `req.userId`, rejects any injected fields (`author`, `userId`, `likes`, `comments`, `image`, timestamps), and displays the returned post in the temporary `"Recently created"` section.
-- **AC-POST-02 (Image-Only & Text+Image Post — Deferred to Phase 9):** Uploading a valid image (JPEG, PNG, or WebP, `<= 5 MB`) with or without text stores the asset on Cloudinary, persists only `{ url, publicId }` in MongoDB, and renders the image immediately in the feed.
+- **AC-POST-02 (Image-Only & Text+Image Post — Phase 9):** Uploading a valid JPEG, PNG, or WebP image (`<= 5 MB`, magic-byte verified server-side) with or without text uploads strictly via backend Cloudinary SDK into `postearn/posts`, persists `{ url, publicId }` in MongoDB, cleans up Cloudinary on DB save failure, omits `publicId` from public responses, and renders the returned image immediately in `"Recently created"`.
 - **AC-POST-03 (Double-Submit Prevention):** The Publish button disables immediately on click and remains disabled until the request resolves or fails.
 
 ### 1.4 Edit & Delete Post (`AC-MANAGE`)

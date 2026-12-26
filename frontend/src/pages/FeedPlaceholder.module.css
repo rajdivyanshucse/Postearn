@@ -164,6 +164,15 @@
   overflow-wrap: anywhere;
 }
 
+.recentImage {
+  width: 100%;
+  max-height: 420px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  display: block;
+}
+
 @media (max-width: 767px) {
   .card {
     padding: var(--space-5);

@@ -80,8 +80,7 @@ export default function FeedPlaceholder() {
           </div>
 
           <p className={styles.subtitle}>
-            Share a text update below. Image uploads and the full public feed will be added in
-            upcoming phases.
+            Share a text update, an image, or both. The full public feed will be added in Phase 10.
           </p>
 
           {user ? (
@@ -111,7 +110,14 @@ export default function FeedPlaceholder() {
                     </div>
                     <span className={styles.meta}>{formatTimestamp(post.createdAt)}</span>
                   </header>
-                  <p className={styles.recentContent}>{post.content}</p>
+                  {post.content ? <p className={styles.recentContent}>{post.content}</p> : null}
+                  {post.image?.url ? (
+                    <img
+                      src={post.image.url}
+                      alt={post.content ? 'Attached post image' : `Post image by ${post.author?.name || 'user'}`}
+                      className={styles.recentImage}
+                    />
+                  ) : null}
                 </article>
               ))}
             </div>
