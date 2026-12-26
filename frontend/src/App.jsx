@@ -5,6 +5,8 @@ import GuestRoute from './components/auth/GuestRoute.jsx';
 import Login from './pages/Login.jsx';
 import Signup from './pages/Signup.jsx';
 import FeedPlaceholder from './pages/FeedPlaceholder.jsx';
+import Profile from './pages/Profile.jsx';
+import EditProfile from './pages/EditProfile.jsx';
 import styles from './App.module.css';
 
 function NotFoundPlaceholder() {
@@ -45,6 +47,22 @@ export function AppRoutes() {
         element={
           <ProtectedRoute>
             <FeedPlaceholder />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile/edit"
+        element={
+          <ProtectedRoute>
+            <EditProfile />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile/:username"
+        element={
+          <ProtectedRoute>
+            <Profile />
           </ProtectedRoute>
         }
       />

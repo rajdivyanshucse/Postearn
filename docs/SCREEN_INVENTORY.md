@@ -197,6 +197,7 @@
 ---
 
 ### 7. User Profile (`/profile/:username`)
+> **Phase 7 Implementation Note:** Displays avatar (or default initials), name, `@username`, bio, follower/following counts, joined date, `Edit Profile` button **only** on own profile, and a clean Posts placeholder. Follow/unfollow and post queries are deferred to later phases.
 - **Purpose:** Display a user's public identity, social stats, follow status, and authored posts.
 - **Main Components:**
   - Profile header card:
@@ -225,6 +226,7 @@
 ---
 
 ### 8. Edit Profile (`/profile/edit`)
+> **Phase 7 Implementation Note:** Edits `name`, `username`, and `bio` only (email is read-only; password is not editable). Profile photo upload is deferred to Phase 9.
 - **Purpose:** Enable the authenticated user to update their profile information and avatar image.
 - **Main Components:**
   - Page header with back button

@@ -190,11 +190,16 @@
 
 ## 5. Profiles Endpoints
 
-> Separating `/api/profiles/:username` and `/api/profiles/me` prevents Express route collisions with `/api/users/:id`.
+> Separating `/api/profiles/me` and `/api/profiles/:username` prevents Express route collisions with `/api/users/:id`. Register `/me` before `/:username`.
+
+### `GET /api/profiles/me`
+- **Auth:** Required (`postearn_token` HttpOnly cookie)
+- **Expected Response (`200 OK`):** Returns the authenticated user's safe profile (same fields as `GET /api/profiles/:username`).
+- **Possible Errors:** `401`, `404`, `500`.
 
 ### `GET /api/profiles/:username`
-- **Auth:** Required
-- **Path Params:** `username` (lowercased/normalized lookup)
+- **Auth:** Required (`postearn_token` HttpOnly cookie)
+- **Path Params:** `username` (trimmed & lowercased before lookup)
 - **Expected Response (`200 OK`):**
   ```json
   {
@@ -208,28 +213,24 @@
         "profileImage": { "url": "https://res.cloudinary.com/..." },
         "followersCount": 14,
         "followingCount": 8,
-        "postsCount": 5,
-        "isFollowing": false,
-        "isOwnProfile": false,
         "createdAt": "2026-12-20T10:00:00.000Z"
       }
     }
   }
   ```
-  *(Note: `email` omitted for other users; optionally included when `isOwnProfile` is `true`.)*
-- **Possible Errors:** `401`, `404` (user not found), `500` / `503`.
+  *(Never returns `password`, `email`, `followers[]`, `following[]`, or `profileImage.publicId`.)*
+- **Possible Errors:** `400 INVALID_USERNAME`, `401`, `404 USER_NOT_FOUND`, `500`.
 
 ### `PATCH /api/profiles/me`
-- **Auth:** Required
-- **Content-Type:** `multipart/form-data` (or `application/json` if no file)
-- **Request Fields:**
+- **Auth:** Required (`validateOrigin`, `verifyCsrfToken`, `requireAuth`)
+- **Content-Type:** `application/json` *(Phase 7 scope: avatar/image upload deferred to Phase 9)*
+- **Allowed Request Fields (strict allowlist — no mass assignment):**
   - `name` (optional string, 2–60 chars)
-  - `username` (optional string, 3–30 chars, `^[a-z0-9_]+$`)
+  - `username` (optional string, 3–30 chars, `^[a-z0-9_]+$`, reserved words rejected)
   - `bio` (optional string, 0–200 chars)
-  - `profileImage` (optional file: JPEG/PNG/WebP, max 5 MB)
-  - `removeImage` (optional boolean string `"true"`)
-- **Expected Response (`200 OK`):** Updated sanitized current user profile with new Cloudinary `profileImage.url`.
-- **Possible Errors:** `400` (validation error), `401`, `409` (`DUPLICATE_USERNAME`), `413` (file > 5 MB), `415` (unsupported image type), `502` (Cloudinary error), `500` / `503`.
+- **Rejected:** Empty payloads (`400 EMPTY_PROFILE_UPDATE`) and any unsupported/protected fields (`email`, `password`, `followers`, `following`, `profileImage`, `_id`, etc. → `400 UNSUPPORTED_PROFILE_FIELD`).
+- **Expected Response (`200 OK`):** `{ "success": true, "message": "Profile updated successfully.", "data": { "user": { ...safeProfile } } }`
+- **Possible Errors:** `400`, `401`, `403 UNTRUSTED_ORIGIN` / `INVALID_CSRF_TOKEN`, `404`, `409 DUPLICATE_USERNAME`, `500`.
 
 ---
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { AuthAlert } from '../components/auth/AuthForm.jsx';
 import styles from './FeedPlaceholder.module.css';
@@ -51,6 +51,10 @@ export default function FeedPlaceholder() {
         ) : null}
 
         <AuthAlert variant="error" message={error} />
+
+        {user?.username ? (
+          <Link to={`/profile/${user.username}`}>View My Profile</Link>
+        ) : null}
 
         <button
           type="button"

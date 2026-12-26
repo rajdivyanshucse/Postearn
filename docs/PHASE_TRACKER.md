@@ -1,6 +1,6 @@
 # Postearn — 20-Phase Development Tracker
 
-> **Governance Rule:** Only **Phase 6** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 7 until approved by the project owner.
+> **Governance Rule:** Only **Phase 7** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 8 until approved by the project owner.
 
 ---
 
@@ -24,8 +24,8 @@
 | **3** | **Project Architecture & Environment Setup** | `frontend/` (React+Vite JSX, Router, Axios, CSS Modules) & `backend/` (Express, middleware, `/api/health`, Cloudinary config), `.gitignore`, `.env.example`, `README.md`, 4 architecture docs, Phase 1–2 doc updates | Approved by project owner (deps installed, `/api/health` & prod build verified) | **Complete** |
 | **4** | **Database Connection & Mongoose Models** | Upgrade `mongoose@9` & `bcrypt@6`, `db.js` connection & fail-safe startup, strictly 2 models (`User`, `Post` with embedded `comments` & `likes`), indexes, `node:test` suite, 3 DB docs | Conditionally approved by owner (live Atlas test pending `MONGODB_URI`) | **Complete** *(conditional — live Atlas pending)* |
 | **5** | **Backend Authentication System** | Register, Login (email/username), `/me`, Logout, HttpOnly JWT cookies, `bcrypt` hashing, `validateOrigin` + double-submit CSRF, rate limiting, `authMiddleware`, centralized error handling, auth test suite | Conditionally approved by owner (live Atlas integration pending `MONGODB_URI`) | **Complete** *(conditional — live Atlas pending)* |
-| **6** | **Frontend Authentication System** | Login, Signup, `AuthContext`, CSRF Axios interceptor, `ProtectedRoute`, `GuestRoute`, `AuthLayout`, `PasswordInput`, `LoadingScreen`, `FeedPlaceholder`, Vitest suite (13 tests), build & docs | 13/13 Vitest tests passed, `vite build` clean (`0` vulns); manual browser & live Atlas E2E pending | **In Progress** |
-| **7** | Posts CRUD & Cloudinary Image Upload API | `POST/GET/PATCH/DELETE /api/posts`, owner-only auth checks, image upload/replacement/cleanup compensating logic | CRUD tested including EC-01, EC-05, EC-07 & Cloudinary URL storage | Not Started |
+| **6** | **Frontend Authentication System** | Login, Signup, `AuthContext`, CSRF Axios interceptor, `ProtectedRoute`, `GuestRoute`, `AuthLayout`, `PasswordInput`, `LoadingScreen`, `FeedPlaceholder`, Vitest suite (13 tests), build & docs | Conditionally approved by owner (manual browser & live Atlas E2E pending) | **Complete** *(conditional — browser/Atlas pending)* |
+| **7** | **User Profile Management** | `GET /api/profiles/me`, `GET /api/profiles/:username`, `PATCH /api/profiles/me` (strict allowlist), `Profile` & `EditProfile` pages, backend/frontend tests, docs | 47/47 backend tests, 21/21 frontend tests, `vite build` clean; live Atlas & browser QA pending | **In Progress** |
 | **8** | Likes & Embedded Comments API | Idempotent `POST/DELETE /api/posts/:postId/like` (`$addToSet`/`$pull`), `GET/POST/DELETE` embedded comments, rapid duplicate guard | Verified atomic likes (EC-06) & duplicate comment protection (EC-08) | Not Started |
 | **9** | Profiles, Follow/Unfollow & Search API | `/api/profiles/*`, `/api/users/*`, transactional follow/unfollow, followers/following lists, discovery, escaped-regex `/api/search` | Verified self-follow block, EC-09, pagination & search edge cases | Not Started |
 | **10** | Frontend Project Initialization & Routing | Initialize React + Vite (`client/`, JS/JSX only, no TS/Tailwind), router with all 13 routes, Not Found page, API client wrapper | Dev server builds/runs cleanly; zero TS/Tailwind dependencies | Not Started |
@@ -100,6 +100,14 @@
   - `npm run build` passes cleanly in `5.27s`.
   - Manual browser verification blocked (`DevToolsActivePort` not found — Chrome remote debugging not enabled). Live Atlas E2E blocked (`backend/.env` absent).
   - Authored `docs/FRONTEND_AUTHENTICATION.md` and `docs/PHASE_6_TESTING.md`.
-- **Pending to close Phase 6:**
+## Phase 7 Progress Log
+
+- **Started:** 2026-12-26
+- **Completed in Phase 7 (pending owner review, manual browser check & live Atlas E2E):**
+  - Implemented backend `profileValidators.js`, `profileService.js`, `profileController.js`, `profileRoutes.js` mounted at `/api/profiles` (strict allowlist `name`, `username`, `bio`; rejects protected fields & empty payloads; CSRF + Origin protected `PATCH /me`).
+  - Implemented frontend `profileValidation.js`, `profileService.js`, `Profile.jsx`, `EditProfile.jsx`, CSS Modules, and registered `/profile/edit` before `/profile/:username` in `App.jsx` (plus link from `FeedPlaceholder.jsx`).
+  - Verified **47 / 47** backend tests (`node:test`), **21 / 21** frontend tests (`vitest`), and clean `vite build` (`5.25s`).
+  - Authored `docs/PROFILE_IMPLEMENTATION.md` and `docs/PROFILE_API_TESTING.md`; updated `API_REQUIREMENTS.md`, `SCREEN_INVENTORY.md`, `ACCEPTANCE_CRITERIA.md`.
+- **Pending to close Phase 7:**
   - Project owner review & approval.
-  - Manual browser visual/responsive check & live Atlas E2E flow verification.
+  - Manual browser visual/responsive check & live Atlas integration verification.

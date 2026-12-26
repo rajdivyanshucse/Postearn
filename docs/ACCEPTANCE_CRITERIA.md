@@ -42,8 +42,8 @@
 - **AC-COMMENT-03 (Delete Comment):** Authorized user (**comment author OR parent post owner**) can delete a comment (`200 OK`), removing it from `Post.comments` and decrementing `commentsCount` immediately. Other users receive `403 Forbidden`.
 
 ### 1.7 Profiles, Follow Graph, Discovery & Search (`AC-SOCIAL`)
-- **AC-SOCIAL-01 (View Profile):** `/profile/:username` shows avatar, name, `@username`, bio, post count, follower count, following count, and that user's posts.
-- **AC-SOCIAL-02 (Edit Profile):** Users can update own `name`, `username`, `bio`, and `profileImage` (uploaded to Cloudinary). Changes update AuthContext and render immediately in navbar, profile, and authored posts.
+- **AC-SOCIAL-01 (View Profile):** `/profile/:username` shows avatar (or default initials), name, `@username`, bio, follower count, following count, joined date, `Edit Profile` link **only** on own profile, and a posts placeholder until post features are implemented. Never exposes `password`, `email`, or raw `followers`/`following` arrays.
+- **AC-SOCIAL-02 (Edit Profile):** Users can update own `name`, `username`, and `bio` via strict field allowlist (`PATCH /api/profiles/me`; rejects empty payloads and protected fields like `email`, `password`, `followers`, `following`, `profileImage` with `400`). Changes refresh `AuthContext` immediately and redirect to `/profile/:updatedUsername`. Avatar uploads belong to Phase 9.
 - **AC-SOCIAL-03 (Follow / Unfollow):** Clicking Follow on another user adds the relationship to both `currentUser.following` and `targetUser.followers` atomically (`200 OK`) and updates counters immediately. Self-follow returns `400`.
 - **AC-SOCIAL-04 (Followers / Following Lists):** Both lists load accurately from the `users` collection arrays with working pagination and Follow/Following actions.
 - **AC-SOCIAL-05 (User Discovery):** `/discover` lists paginated users (excluding current user) with Follow/Following toggles.

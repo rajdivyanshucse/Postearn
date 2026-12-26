@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit';
 import env from './config/env.js';
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import profileRoutes from './routes/profileRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 const app = express();
@@ -69,6 +70,9 @@ app.use('/api/health', healthRoutes);
 
 // Authentication routes (Phase 5)
 app.use('/api/auth', authRoutes);
+
+// Profile routes (Phase 7)
+app.use('/api/profiles', profileRoutes);
 
 // 404 & centralized error handlers
 app.use(notFoundHandler);
