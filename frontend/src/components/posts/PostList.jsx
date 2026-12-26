@@ -1,0 +1,93 @@
+import PostCard from './PostCard.jsx';
+import styles from './PostList.module.css';
+
+function FeedSkeleton() {
+  return (
+    <div className={styles.list} role="status" aria-label="Loading posts" aria-busy="true">
+      {[0, 1, 2].map((idx) => (
+        <div key={idx} className={styles.skeletonCard} aria-hidden="true">
+          <div className={styles.skeletonHeader}>
+            <div className={styles.skeletonCircle} />
+            <div className={styles.skeletonLines}>
+              <div className={`${styles.skeletonLine} ${styles.skeletonShort}`} />
+              <div className={`${styles.skeletonLine} ${styles.skeletonMedium}`} />
+            </div>
+          </div>
+          <div className={`${styles.skeletonLine} ${styles.skeletonFull}`} />
+          <div className={`${styles.skeletonLine} ${styles.skeletonMedium}`} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function PostList({
+  posts,
+  isInitialLoading,
+  initialError,
+  onRetryInitial,
+  hasMore,
+  isLoadingMore,
+  loadMoreError,
+  onLoadMore,
+}) {
+  if (isInitialLoading) {
+    return <FeedSkeleton />;
+  }
+
+  if (initialError) {
+    return (
+      <section className={styles.stateCard} role="alert">
+        <h2 className={styles.stateTitle}>Unable to load feed</h2>
+        <p className={styles.stateText}>{initialError}</p>
+        <button type="button" className={styles.retryButton} onClick={onRetryInitial}>
+          Try Again
+        </button>
+      </section>
+    );
+  }
+
+  if (posts.length === 0) {
+    return (
+      <section className={styles.stateCard}>
+        <h2 className={styles.stateTitle}>No posts yet</h2>
+        <p className={styles.stateText}>
+          Be the first to share an update using the composer above.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <div className={styles.list} aria-label="Social feed posts">
+      {posts.map((post) => (
+        <PostCard key={post._id} post={post} />
+      ))}
+
+      <div className={styles.paginationArea}>
+        {loadMoreError ? (
+          <div className={styles.loadMoreError} role="alert">
+            <span>{loadMoreError}</span>
+            <button type="button" className={styles.inlineRetry} onClick={onLoadMore}>
+              Retry
+            </button>
+          </div>
+        ) : null}
+
+        {hasMore ? (
+          <button
+            type="button"
+            className={styles.loadMoreButton}
+            onClick={onLoadMore}
+            disabled={isLoadingMore}
+            aria-busy={isLoadingMore}
+          >
+            {isLoadingMore ? 'Loading...' : 'Load More'}
+          </button>
+        ) : (
+          <p className={styles.caughtUp}>You&apos;re all caught up.</p>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,8 +1,78 @@
+import mongoose from 'mongoose';
 import AppError from './appError.js';
 
 export const MAX_POST_CONTENT_LENGTH = 1000;
+export const DEFAULT_FEED_LIMIT = 10;
+export const MAX_FEED_LIMIT = 20;
 export const ALLOWED_CREATE_POST_FIELDS = Object.freeze(['content']);
 const ALLOWED_FIELD_SET = new Set(ALLOWED_CREATE_POST_FIELDS);
+const MAX_CURSOR_LENGTH = 256;
+
+export const encodeFeedCursor = (createdAt, id) => {
+  const date = createdAt instanceof Date ? createdAt : new Date(createdAt);
+  const payload = JSON.stringify({
+    createdAt: date.toISOString(),
+    id: String(id),
+  });
+  return Buffer.from(payload, 'utf8').toString('base64url');
+};
+
+export const decodeFeedCursor = (rawCursor) => {
+  if (typeof rawCursor !== 'string' || rawCursor.trim().length === 0 || rawCursor.length > MAX_CURSOR_LENGTH) {
+    throw new AppError('Invalid pagination cursor.', 400, 'INVALID_CURSOR');
+  }
+
+  let parsed;
+  try {
+    const decoded = Buffer.from(rawCursor, 'base64url').toString('utf8');
+    parsed = JSON.parse(decoded);
+  } catch {
+    throw new AppError('Invalid pagination cursor.', 400, 'INVALID_CURSOR');
+  }
+
+  if (
+    !parsed ||
+    typeof parsed !== 'object' ||
+    typeof parsed.createdAt !== 'string' ||
+    typeof parsed.id !== 'string' ||
+    !mongoose.Types.ObjectId.isValid(parsed.id)
+  ) {
+    throw new AppError('Invalid pagination cursor.', 400, 'INVALID_CURSOR');
+  }
+
+  const cursorDate = new Date(parsed.createdAt);
+  if (Number.isNaN(cursorDate.getTime())) {
+    throw new AppError('Invalid pagination cursor.', 400, 'INVALID_CURSOR');
+  }
+
+  return {
+    createdAt: cursorDate,
+    id: new mongoose.Types.ObjectId(parsed.id),
+  };
+};
+
+export const validateFeedQuery = (query = {}) => {
+  let limit = DEFAULT_FEED_LIMIT;
+
+  if (query.limit !== undefined && query.limit !== '') {
+    const rawLimit = String(query.limit);
+    if (!/^\d+$/.test(rawLimit)) {
+      throw new AppError('Query parameter "limit" must be a positive integer.', 400, 'INVALID_LIMIT');
+    }
+    const parsedLimit = Number(rawLimit);
+    if (!Number.isSafeInteger(parsedLimit) || parsedLimit < 1) {
+      throw new AppError('Query parameter "limit" must be at least 1.', 400, 'INVALID_LIMIT');
+    }
+    limit = Math.min(parsedLimit, MAX_FEED_LIMIT);
+  }
+
+  let cursor = null;
+  if (query.cursor !== undefined && query.cursor !== '') {
+    cursor = decodeFeedCursor(query.cursor);
+  }
+
+  return { limit, cursor };
+};
 
 export const validateCreatePostInput = (body, { hasImage = false } = {}) => {
   const safeBody = body === undefined && hasImage ? {} : body;

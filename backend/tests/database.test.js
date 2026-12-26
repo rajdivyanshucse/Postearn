@@ -228,9 +228,9 @@ describe('Post Model Validation, Embedded Comments & Indexes', () => {
     assert.equal(Post.schema.path('comments').schema.path('author').options.ref, 'User');
   });
 
-  it('defines feed sort index and compound author+createdAt index', () => {
+  it('defines compound feed cursor index and compound author+createdAt index', () => {
     const indexes = Post.schema.indexes();
-    assert.ok(indexes.some(([keys]) => keys.createdAt === -1 && Object.keys(keys).length === 1));
+    assert.ok(indexes.some(([keys]) => keys.createdAt === -1 && keys._id === -1));
     assert.ok(
       indexes.some(([keys]) => keys.author === 1 && keys.createdAt === -1)
     );

@@ -4,7 +4,7 @@ import ProtectedRoute from './components/auth/ProtectedRoute.jsx';
 import GuestRoute from './components/auth/GuestRoute.jsx';
 import Login from './pages/Login.jsx';
 import Signup from './pages/Signup.jsx';
-import FeedPlaceholder from './pages/FeedPlaceholder.jsx';
+import FeedPage from './pages/FeedPage.jsx';
 import Profile from './pages/Profile.jsx';
 import EditProfile from './pages/EditProfile.jsx';
 import styles from './App.module.css';
@@ -46,7 +46,7 @@ export function AppRoutes() {
         path="/"
         element={
           <ProtectedRoute>
-            <FeedPlaceholder />
+            <FeedPage />
           </ProtectedRoute>
         }
       />

@@ -115,7 +115,12 @@ describe('Frontend Authentication System', () => {
 
   it('logs in successfully, keeps JWT out of web storage, and updates in-memory CSRF token', async () => {
     const user = userEvent.setup();
-    vi.spyOn(api, 'get').mockRejectedValueOnce({ response: { status: 401 } });
+    vi.spyOn(api, 'get').mockImplementation((url) => {
+      if (url === '/posts') {
+        return Promise.resolve({ data: { success: true, data: { posts: [], pagination: { limit: 10, hasMore: false, nextCursor: null } } } });
+      }
+      return Promise.reject({ response: { status: 401 } });
+    });
     const postSpy = vi.spyOn(api, 'post').mockResolvedValueOnce({
       data: { success: true, data: { user: sampleUser, csrfToken: 'b'.repeat(64) } },
     });
@@ -127,8 +132,8 @@ describe('Frontend Authentication System', () => {
     await user.type(screen.getByLabelText(/^password$/i), 'StrongPass1');
     await user.click(screen.getByRole('button', { name: /log in/i }));
 
-    expect(await screen.findByRole('heading', { name: /postearn feed placeholder/i })).toBeInTheDocument();
-    expect(screen.getByText('Aarav Sharma')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^feed$/i })).toBeInTheDocument();
+    expect(screen.getByText(/signed in as @aarav_sharma/i)).toBeInTheDocument();
     expect(postSpy).toHaveBeenCalledWith('/auth/login', {
       identifier: 'aarav@example.com',
       password: 'StrongPass1',
@@ -157,7 +162,12 @@ describe('Frontend Authentication System', () => {
 
   it('registers successfully and navigates to authenticated home', async () => {
     const user = userEvent.setup();
-    vi.spyOn(api, 'get').mockRejectedValueOnce({ response: { status: 401 } });
+    vi.spyOn(api, 'get').mockImplementation((url) => {
+      if (url === '/posts') {
+        return Promise.resolve({ data: { success: true, data: { posts: [], pagination: { limit: 10, hasMore: false, nextCursor: null } } } });
+      }
+      return Promise.reject({ response: { status: 401 } });
+    });
     const postSpy = vi.spyOn(api, 'post').mockResolvedValueOnce({
       data: { success: true, data: { user: sampleUser, csrfToken: 'c'.repeat(64) } },
     });
@@ -172,7 +182,7 @@ describe('Frontend Authentication System', () => {
     await user.type(screen.getByLabelText(/^confirm password$/i), 'StrongPass1');
     await user.click(screen.getByRole('button', { name: /create account/i }));
 
-    expect(await screen.findByRole('heading', { name: /postearn feed placeholder/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^feed$/i })).toBeInTheDocument();
     expect(postSpy).toHaveBeenCalledWith('/auth/register', {
       name: 'Aarav Sharma',
       username: 'aarav_sharma',
@@ -217,15 +227,17 @@ describe('Frontend Authentication System', () => {
   });
 
   it('restores session using /api/auth/me and redirects authenticated users away from /login', async () => {
-    const getSpy = vi.spyOn(api, 'get').mockResolvedValueOnce({
-      data: { success: true, data: { user: sampleUser } },
+    const getSpy = vi.spyOn(api, 'get').mockImplementation((url) => {
+      if (url === '/auth/me') {
+        return Promise.resolve({ data: { success: true, data: { user: sampleUser } } });
+      }
+      return Promise.resolve({ data: { success: true, data: { posts: [], pagination: { limit: 10, hasMore: false, nextCursor: null } } } });
     });
 
     renderAppAt(['/login']);
 
-    expect(await screen.findByRole('heading', { name: /postearn feed placeholder/i })).toBeInTheDocument();
-    expect(getSpy).toHaveBeenCalledTimes(1);
-    expect(getSpy).toHaveBeenCalledWith('/auth/me');
+    expect(await screen.findByRole('heading', { name: /^feed$/i })).toBeInTheDocument();
+    expect(getSpy.mock.calls.filter(([u]) => u === '/auth/me').length).toBe(1);
   });
 
   it('preserves intended protected destination and redirects there after login', async () => {
@@ -263,8 +275,11 @@ describe('Frontend Authentication System', () => {
 
   it('logs out cleanly, clears user state, and does not fake success on network failure', async () => {
     const user = userEvent.setup();
-    vi.spyOn(api, 'get').mockResolvedValueOnce({
-      data: { success: true, data: { user: sampleUser } },
+    vi.spyOn(api, 'get').mockImplementation((url) => {
+      if (url === '/auth/me') {
+        return Promise.resolve({ data: { success: true, data: { user: sampleUser } } });
+      }
+      return Promise.resolve({ data: { success: true, data: { posts: [], pagination: { limit: 10, hasMore: false, nextCursor: null } } } });
     });
     const postSpy = vi
       .spyOn(api, 'post')
@@ -272,12 +287,12 @@ describe('Frontend Authentication System', () => {
       .mockResolvedValueOnce({ data: { success: true, data: { csrfToken: 'e'.repeat(64) } } });
 
     renderAppAt(['/']);
-    await screen.findByRole('heading', { name: /postearn feed placeholder/i });
+    await screen.findByRole('heading', { name: /^feed$/i });
 
     // Network failure must keep user signed in and show error
     await user.click(screen.getByRole('button', { name: /log out/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/unable to reach the server/i);
-    expect(screen.getByRole('heading', { name: /postearn feed placeholder/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^feed$/i })).toBeInTheDocument();
 
     // Successful logout clears state and redirects to /login
     await user.click(screen.getByRole('button', { name: /log out/i }));

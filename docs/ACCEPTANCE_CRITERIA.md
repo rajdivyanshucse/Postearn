@@ -16,9 +16,9 @@
 - **AC-AUTH-06 (Password Secrecy):** No API endpoint, error message, or log entry ever exposes raw passwords or bcrypt hashes.
 
 ### 1.2 Social Feed (`AC-FEED`)
-- **AC-FEED-01 (Public Authenticated Feed):** Authenticated users see posts created by all users sorted newest first (`createdAt: -1`).
-- **AC-FEED-02 (Pagination):** Initial request loads at most `10` posts (configurable `limit`). Triggering "Load more" appends the next page without duplicating post cards.
-- **AC-FEED-03 (Card Data Accuracy):** Each card displays author avatar/name/`@username`, timestamp, text, optional Cloudinary image, accurate `likesCount`, accurate `commentsCount`, and accurate `hasLiked` state for the current user.
+- **AC-FEED-01 (Public Authenticated Feed — Phase 10):** Authenticated users see posts created by all users ordered deterministically newest first (`createdAt: -1, _id: -1`).
+- **AC-FEED-02 (Cursor Pagination — Phase 10):** Initial request loads at most `10` posts (clamped max `20`). `"Load More"` fetches the next cursor page without duplicates or skips even on identical timestamps, hides when `hasMore === false`, and preserves loaded posts on error with inline retry.
+- **AC-FEED-03 (Card Data Accuracy — Phase 10):** Each card displays author avatar/initials, name, `@username`, readable timestamp, text only when present, and Cloudinary image only when present. (Likes, comments, and owner edit/delete controls are deferred to later phases.)
 - **AC-FEED-04 (Empty & Error States):** Empty feed displays a friendly prompt with a Create Post CTA. Network/API failures display an error banner with a working Retry action.
 
 ### 1.3 Post Creation & Image Upload (`AC-POST`)

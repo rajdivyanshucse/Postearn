@@ -237,11 +237,11 @@
 ## 6. Posts Endpoints
 
 ### `GET /api/posts`
-- **Auth:** Required (feed is public to authenticated users)
+> **Phase 10 Implementation Note:** Implemented with **cursor-based pagination** (deterministic `{ createdAt: -1, _id: -1 }` order). Likes, comments, and `filter=following` are **not** part of Phase 10.
+- **Auth:** Required (`requireAuth` — HttpOnly JWT cookie)
 - **Query Params:**
-  - `page` (default `1`)
-  - `limit` (default `10`, max `30`)
-  - `filter` (`all` | `following`, default `all`)
+  - `limit` (optional positive integer; default `10`, max `20`; non-integer/`< 1` returns `400 INVALID_LIMIT`)
+  - `cursor` (optional base64url JSON `{ createdAt, id }`; invalid returns `400 INVALID_CURSOR`)
 - **Expected Response (`200 OK`):**
   ```json
   {
@@ -258,19 +258,15 @@
           },
           "content": "Excited to share my first Postearn update!",
           "image": { "url": "https://res.cloudinary.com/..." },
-          "likesCount": 5,
-          "commentsCount": 2,
-          "hasLiked": true,
-          "isOwner": true,
-          "createdAt": "2026-12-26T06:10:00.000Z",
-          "updatedAt": "2026-12-26T06:10:00.000Z"
+          "createdAt": "2026-12-26T06:10:00.000Z"
         }
       ],
-      "pagination": { "page": 1, "limit": 10, "total": 18, "totalPages": 2, "hasMore": true }
+      "pagination": { "limit": 10, "hasMore": true, "nextCursor": "<base64url>" }
     }
   }
   ```
-- **Possible Errors:** `400` (invalid filter/pagination), `401`, `500` / `503`.
+  *(Never returns `password`, `email`, `followers`, `following`, `image.publicId`, or `profileImage.publicId`.)*
+- **Possible Errors:** `400 INVALID_LIMIT` / `INVALID_CURSOR`, `401 AUTH_REQUIRED`, `500`.
 
 ### `GET /api/posts/:postId`
 - **Auth:** Required

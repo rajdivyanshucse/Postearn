@@ -1,5 +1,7 @@
 import api from './api.js';
 
+export const DEFAULT_FEED_LIMIT = 10;
+
 export const createPostRequest = async ({ content = '', image = null }) => {
   const trimmedContent = typeof content === 'string' ? content.trim() : '';
 
@@ -20,4 +22,14 @@ export const createPostRequest = async ({ content = '', image = null }) => {
     content: trimmedContent,
   });
   return response?.data?.data || {};
+};
+
+export const getFeedPostsRequest = async ({ limit = DEFAULT_FEED_LIMIT, cursor = null } = {}) => {
+  const params = { limit };
+  if (cursor) {
+    params.cursor = cursor;
+  }
+
+  const response = await api.get('/posts', { params });
+  return response?.data?.data || { posts: [], pagination: { limit, hasMore: false, nextCursor: null } };
 };

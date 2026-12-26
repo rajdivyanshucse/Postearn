@@ -1,5 +1,5 @@
-import { createPostRecord } from '../services/postService.js';
-import { validateCreatePostInput } from '../utils/postValidators.js';
+import { createPostRecord, getFeedPosts } from '../services/postService.js';
+import { validateCreatePostInput, validateFeedQuery } from '../utils/postValidators.js';
 
 export const createPostHandler = (deps = {}) => async (req, res, next) => {
   try {
@@ -25,6 +25,20 @@ export const createPostHandler = (deps = {}) => async (req, res, next) => {
       data: {
         post,
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listPosts = async (req, res, next) => {
+  try {
+    const { limit, cursor } = validateFeedQuery(req.query);
+    const result = await getFeedPosts({ limit, cursor });
+
+    res.status(200).json({
+      success: true,
+      data: result,
     });
   } catch (error) {
     next(error);

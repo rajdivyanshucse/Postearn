@@ -91,6 +91,7 @@
 ---
 
 ### 3. Social Feed (`/` or `/feed`)
+> **Phase 10 Implementation Note:** Implemented at `/` via `FeedPage`, `PostList`, and `PostCard` with cursor-based `"Load More"` pagination and inline `PostComposer`. Likes, comments, follow/unfollow, owner edit/delete menus, and right sidebar suggestions are deferred to later phases.
 - **Purpose:** Serve as the primary hub where authenticated users browse all users' posts, engage via likes/comments, and quickly access creation and discovery.
 - **Main Components:**
   - Top/inline quick post composer prompt ("What's on your mind?" → links to `/posts/new` or expands inline)

@@ -1,6 +1,6 @@
 # Postearn — 20-Phase Development Tracker
 
-> **Governance Rule:** Only **Phase 9** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 10 until approved by the project owner.
+> **Governance Rule:** Only **Phase 10** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 11 until approved by the project owner.
 
 ---
 
@@ -27,8 +27,8 @@
 | **6** | **Frontend Authentication System** | Login, Signup, `AuthContext`, CSRF Axios interceptor, `ProtectedRoute`, `GuestRoute`, `AuthLayout`, `PasswordInput`, `LoadingScreen`, `FeedPlaceholder`, Vitest suite (13 tests), build & docs | Conditionally approved by owner (manual browser & live Atlas E2E pending) | **Complete** *(conditional — browser/Atlas pending)* |
 | **7** | **User Profile Management** | `GET /api/profiles/me`, `GET /api/profiles/:username`, `PATCH /api/profiles/me` (strict allowlist), `Profile` & `EditProfile` pages, backend/frontend tests, docs | Approved by owner (live Atlas & browser QA pending) | **Complete** *(conditional — live Atlas/browser QA pending)* |
 | **8** | **Post Creation System (Text Posts)** | `POST /api/posts` (strict allowlist, `req.userId` author, CSRF/Origin), reusable `PostComposer`, temporary `"Recently created"` section on `FeedPlaceholder`, tests & docs | Approved by owner (live Atlas & browser QA pending) | **Complete** *(conditional — live Atlas/browser QA pending)* |
-| **9** | **Image Upload & Cloudinary Integration** | `multer` memory storage, JPEG/PNG/WebP magic-byte check (`5 MB`), backend Cloudinary SDK upload + compensating cleanup, text/image/both `POST /api/posts`, `PostComposer` preview/revoke, tests & docs (public feed → Phase 10) | 62/62 backend tests, 29/29 frontend tests, `vite build` clean, `0` prod vulns; real Cloudinary & Atlas pending | **In Progress** |
-| **10** | Frontend Project Initialization & Routing | Initialize React + Vite (`client/`, JS/JSX only, no TS/Tailwind), router with all 13 routes, Not Found page, API client wrapper | Dev server builds/runs cleanly; zero TS/Tailwind dependencies | Not Started |
+| **9** | **Image Upload & Cloudinary Integration** | `multer` memory storage, JPEG/PNG/WebP magic-byte check (`5 MB`), backend Cloudinary SDK upload + compensating cleanup, text/image/both `POST /api/posts`, `PostComposer` preview/revoke, tests & docs | Approved by owner (real Cloudinary & Atlas E2E pending) | **Complete** *(conditional — Cloudinary/Atlas pending)* |
+| **10** | **Public Social Feed & Cursor Pagination** | `GET /api/posts` (cursor pagination, `{ createdAt: -1, _id: -1 }` index), `FeedPage`, `PostList`, `PostCard`, Load More + retry, instant prepend on create, tests & docs | 69/69 backend tests, 35/35 frontend tests, `vite build` clean; live Atlas & browser QA pending | **In Progress** |
 | **11** | Layout Shell, Theme & Reusable UI Components | Desktop-first responsive shell (navbar, sidebars, mobile bottom nav), styling tokens, buttons, inputs, modals, skeletons, toasts | Responsive shell verified at `1440px`, `768px`, `375px` | Not Started |
 | **12** | Frontend Authentication & Session Management | Login & Signup screens, AuthContext, Protected/Guest route guards, JWT persistence, session-expiry redirect interceptor | Full register/login/reload/logout/expired-token flow verified | Not Started |
 | **13** | Social Feed Screen & Post Card Component | Shared feed, skeletons, empty/error states, pagination ("Load more"), optional All/Following tabs, owner menu, responsive cards | Feed displays real backend posts across desktop/tablet/mobile | Not Started |
@@ -127,6 +127,16 @@
   - Public feed (`GET /api/posts`) deferred to **Phase 10**.
   - Verified **62 / 62** backend tests, **29 / 29** frontend tests, and clean `vite build` (`6.42s`).
   - Authored `docs/IMAGE_UPLOAD_IMPLEMENTATION.md`, `docs/CLOUDINARY_SETUP.md`, and `docs/IMAGE_UPLOAD_API_TESTING.md`.
-- **Pending to close Phase 9:**
+## Phase 10 Progress Log
+
+- **Started:** 2026-12-26
+- **Completed in Phase 10 (pending owner review, live Atlas & browser QA):**
+  - Updated `Post` feed index to `{ createdAt: -1, _id: -1 }` for zero-sort deterministic cursor pagination.
+  - Implemented `GET /api/posts` (`requireAuth`, cursor validation, default `10` / max `20`, `limit + 1` `hasMore` check, single-batch safe `author` population).
+  - Replaced `FeedPlaceholder` with modular `FeedPage`, `PostList`, and `PostCard` integrated with `PostComposer` (immediate prepend at top, dedupe, skeleton/empty/error/retry states).
+  - Likes, comments, follow/unfollow, discovery, and search remain deferred to later phases.
+  - Verified **69 / 69** backend tests, **35 / 35** frontend tests, and clean `vite build` (`8.16s`).
+  - Authored `docs/FEED_IMPLEMENTATION.md` and `docs/FEED_API_TESTING.md`; updated `API_REQUIREMENTS.md`, `ACCEPTANCE_CRITERIA.md`, `SCREEN_INVENTORY.md`, `DATABASE_INDEXES.md`.
+- **Pending to close Phase 10:**
   - Project owner review & approval.
-  - Real Cloudinary & live MongoDB Atlas E2E test pass + manual browser check.
+  - Live MongoDB Atlas, real Cloudinary & manual browser verification.

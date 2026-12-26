@@ -20,7 +20,7 @@
 | Index Key | Options | Defined Via | Supported Query Pattern |
 | :--- | :--- | :--- | :--- |
 | `{ _id: 1 }` | Primary (default) | MongoDB default | Post detail, edit, delete, like/unlike, comment mutations |
-| `{ createdAt: -1 }` | Standard | `postSchema.index({ createdAt: -1 })` | Global chronological feed pagination (`GET /api/posts?filter=all`) |
+| `{ createdAt: -1, _id: -1 }` | Compound | `postSchema.index({ createdAt: -1, _id: -1 })` | Global chronological feed cursor pagination (`GET /api/posts`) with deterministic `_id` tie-breaker (replaces single-field `{ createdAt: -1 }`, zero extra write cost) |
 | `{ author: 1, createdAt: -1 }` | Compound | `postSchema.index({ author: 1, createdAt: -1 })` | User profile posts (`GET /api/users/:id/posts`) and `Following` feed (`author: { $in: following }`). Also covers single-field `{ author: 1 }` lookups via MongoDB's left-prefix rule. |
 
 ---

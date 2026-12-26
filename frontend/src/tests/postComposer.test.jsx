@@ -196,10 +196,15 @@ describe('PostComposer & FeedPlaceholder (Phase 9 Text + Image)', () => {
     expect(onPostCreated).not.toHaveBeenCalled();
   });
 
-  it('submits text + image together and renders the actual returned image and content in FeedPlaceholder', async () => {
+  it('submits text + image together and renders the actual returned image and content in FeedPage', async () => {
     const user = userEvent.setup();
-    vi.spyOn(api, 'get').mockResolvedValueOnce({
-      data: { success: true, data: { user: currentUser } },
+    vi.spyOn(api, 'get').mockImplementation((url) => {
+      if (url === '/auth/me') {
+        return Promise.resolve({ data: { success: true, data: { user: currentUser } } });
+      }
+      return Promise.resolve({
+        data: { success: true, data: { posts: [], pagination: { limit: 10, hasMore: false, nextCursor: null } } },
+      });
     });
     const postSpy = vi.spyOn(api, 'post').mockResolvedValueOnce({
       data: { success: true, data: { post: sampleImagePost } },
@@ -219,17 +224,15 @@ describe('PostComposer & FeedPlaceholder (Phase 9 Text + Image)', () => {
     await user.upload(screen.getByLabelText(/upload post image/i), file);
     await user.click(screen.getByRole('button', { name: /^post$/i }));
 
-    await waitFor(() =>
-      expect(screen.getByRole('heading', { name: /recently created/i })).toBeInTheDocument()
-    );
+    await waitFor(() => expect(screen.getByText('Look at this photo!')).toBeInTheDocument());
     const [, payload] = postSpy.mock.calls[0];
     expect(payload).toBeInstanceOf(FormData);
     expect(payload.get('content')).toBe('Look at this photo!');
     expect(payload.get('image')).toBe(file);
 
-    const recentSection = screen.getByRole('region', { name: /recently created posts/i });
-    expect(within(recentSection).getByText('Look at this photo!')).toBeInTheDocument();
-    expect(within(recentSection).getByRole('img', { name: /attached post image/i })).toHaveAttribute(
+    const article = screen.getByRole('article');
+    expect(within(article).getByText('Look at this photo!')).toBeInTheDocument();
+    expect(within(article).getByRole('img', { name: /image attached by aarav sharma/i })).toHaveAttribute(
       'src',
       sampleImagePost.image.url
     );

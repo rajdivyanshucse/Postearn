@@ -90,8 +90,8 @@ postSchema.pre('validate', function validatePostNotEmpty() {
   }
 });
 
-// Global chronological feed sort (GET /api/posts?filter=all)
-postSchema.index({ createdAt: -1 });
+// Global chronological feed sort with _id tie-breaker for stable cursor pagination (GET /api/posts)
+postSchema.index({ createdAt: -1, _id: -1 });
 
 // Author profile posts & Following feed (covers { author: 1 } via left-prefix rule)
 postSchema.index({ author: 1, createdAt: -1 });
