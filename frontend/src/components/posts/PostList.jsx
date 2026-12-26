@@ -40,6 +40,8 @@ export default function PostList({
   onLoadMoreComments,
   onAddComment,
   onDeleteComment,
+  onEditPost,
+  onDeletePost,
 }) {
   if (isInitialLoading) {
     return <FeedSkeleton />;
@@ -84,6 +86,8 @@ export default function PostList({
           onLoadMoreComments={onLoadMoreComments}
           onAddComment={onAddComment}
           onDeleteComment={onDeleteComment}
+          onEditPost={onEditPost}
+          onDeletePost={onDeletePost}
         />
       ))}
 

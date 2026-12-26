@@ -271,3 +271,46 @@ export const validateCreatePostInput = (body, { hasImage = false } = {}) => {
 
   return { content };
 };
+
+export const validateEditPostInput = (body) => {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw new AppError('Post update payload must be a JSON object.', 400, 'VALIDATION_ERROR');
+  }
+
+  const keys = Object.keys(body);
+  const unsupportedKeys = keys.filter((key) => !ALLOWED_FIELD_SET.has(key));
+  if (unsupportedKeys.length > 0) {
+    throw new AppError(
+      `Unsupported or protected post field(s): ${unsupportedKeys.join(', ')}.`,
+      400,
+      'UNSUPPORTED_POST_FIELD',
+      unsupportedKeys.map((field) => ({
+        field,
+        message: `Field "${field}" cannot be modified when editing a post.`,
+      }))
+    );
+  }
+
+  if (!Object.hasOwn(body, 'content') || typeof body.content !== 'string') {
+    throw new AppError('Post content must be a string.', 400, 'VALIDATION_ERROR', [
+      { field: 'content', message: 'Post content must be a string.' },
+    ]);
+  }
+
+  const content = body.content.trim();
+  if (content.length > MAX_POST_CONTENT_LENGTH) {
+    throw new AppError(
+      `Post content must be at most ${MAX_POST_CONTENT_LENGTH} characters long.`,
+      400,
+      'VALIDATION_ERROR',
+      [
+        {
+          field: 'content',
+          message: `Post content must be at most ${MAX_POST_CONTENT_LENGTH} characters long.`,
+        },
+      ]
+    );
+  }
+
+  return { content };
+};

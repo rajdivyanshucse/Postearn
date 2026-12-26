@@ -8,6 +8,8 @@ import {
   DEFAULT_FEED_SORT,
   DEFAULT_FEED_TYPE,
   deleteCommentRequest,
+  deletePostRequest,
+  editPostRequest,
   getCommentsRequest,
   getFeedPostsRequest,
   likePostRequest,
@@ -500,6 +502,47 @@ export default function FeedPage() {
     }
   };
 
+  const handleEditPost = async (postId, content) => {
+    try {
+      const data = await editPostRequest(postId, { content });
+      const updated = data?.post;
+      if (!updated?._id) {
+        return { ok: false, error: 'Post update could not be confirmed. Please try again.' };
+      }
+
+      setPosts((prev) =>
+        prev.map((post) => (post._id === postId ? { ...post, ...updated } : post))
+      );
+      return { ok: true, post: updated };
+    } catch (error) {
+      const parsed = extractApiError(error, 'Could not update post. Please try again.');
+      return { ok: false, error: parsed.message };
+    }
+  };
+
+  const handleDeletePost = async (postId) => {
+    try {
+      await deletePostRequest(postId);
+      setPosts((prev) => prev.filter((post) => post._id !== postId));
+      setCommentsByPost((prev) => {
+        if (!prev[postId]) return prev;
+        const next = { ...prev };
+        delete next[postId];
+        return next;
+      });
+      setLikeErrors((prev) => {
+        if (!prev[postId]) return prev;
+        const next = { ...prev };
+        delete next[postId];
+        return next;
+      });
+      return { ok: true };
+    } catch (error) {
+      const parsed = extractApiError(error, 'Could not delete post. Please try again.');
+      return { ok: false, error: parsed.message };
+    }
+  };
+
   const handleLogout = async () => {
     if (isLoggingOut) {
       return;
@@ -597,6 +640,8 @@ export default function FeedPage() {
           onLoadMoreComments={handleLoadMoreComments}
           onAddComment={handleAddComment}
           onDeleteComment={handleDeleteComment}
+          onEditPost={handleEditPost}
+          onDeletePost={handleDeletePost}
         />
       </main>
     </div>

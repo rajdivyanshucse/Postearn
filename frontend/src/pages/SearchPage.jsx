@@ -12,6 +12,8 @@ import {
   addCommentRequest,
   DEFAULT_COMMENTS_LIMIT,
   deleteCommentRequest,
+  deletePostRequest,
+  editPostRequest,
   getCommentsRequest,
   likePostRequest,
   unlikePostRequest,
@@ -458,6 +460,38 @@ export default function SearchPage() {
     }
   };
 
+  const handleEditPost = async (postId, content) => {
+    try {
+      const data = await editPostRequest(postId, { content });
+      const updated = data?.post;
+      if (!updated?._id) {
+        return { ok: false, error: 'Post update could not be confirmed.' };
+      }
+      setResults((prev) => prev.map((p) => (p._id === postId ? { ...p, ...updated } : p)));
+      return { ok: true, post: updated };
+    } catch (error) {
+      const parsed = extractApiError(error, 'Could not update post. Please try again.');
+      return { ok: false, error: parsed.message };
+    }
+  };
+
+  const handleDeletePost = async (postId) => {
+    try {
+      await deletePostRequest(postId);
+      setResults((prev) => prev.filter((p) => p._id !== postId));
+      setCommentsByPost((prev) => {
+        if (!prev[postId]) return prev;
+        const next = { ...prev };
+        delete next[postId];
+        return next;
+      });
+      return { ok: true };
+    } catch (error) {
+      const parsed = extractApiError(error, 'Could not delete post. Please try again.');
+      return { ok: false, error: parsed.message };
+    }
+  };
+
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -595,6 +629,8 @@ export default function SearchPage() {
                       }}
                       onAddComment={handleAddComment}
                       onDeleteComment={handleDeleteComment}
+                      onEditPost={handleEditPost}
+                      onDeletePost={handleDeletePost}
                     />
                   ))}
 

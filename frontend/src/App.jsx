@@ -8,6 +8,7 @@ import FeedPage from './pages/FeedPage.jsx';
 import Profile from './pages/Profile.jsx';
 import EditProfile from './pages/EditProfile.jsx';
 import SearchPage from './pages/SearchPage.jsx';
+import PostDetailPage from './pages/PostDetailPage.jsx';
 import styles from './App.module.css';
 
 function NotFoundPlaceholder() {
@@ -56,6 +57,14 @@ export function AppRoutes() {
         element={
           <ProtectedRoute>
             <SearchPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/posts/:postId"
+        element={
+          <ProtectedRoute>
+            <PostDetailPage />
           </ProtectedRoute>
         }
       />

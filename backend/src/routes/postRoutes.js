@@ -2,6 +2,9 @@ import { Router } from 'express';
 import {
   addComment,
   createPostHandler,
+  deletePostHandler,
+  editPost,
+  getSinglePost,
   likePost,
   listComments,
   listPosts,
@@ -17,6 +20,11 @@ export const createPostRouter = (deps = {}) => {
 
   // Phase 10: Authenticated cursor-paginated global feed
   router.get('/', requireAuth, listPosts);
+
+  // Phase 16: Single post read, owner edit, and owner delete
+  router.get('/:postId', requireAuth, getSinglePost);
+  router.patch('/:postId', validateOrigin, verifyCsrfToken, requireAuth, editPost);
+  router.delete('/:postId', validateOrigin, verifyCsrfToken, requireAuth, deletePostHandler(deps));
 
   // Order enforces origin, CSRF, and auth BEFORE buffering up to 5 MB multipart uploads
   router.post(

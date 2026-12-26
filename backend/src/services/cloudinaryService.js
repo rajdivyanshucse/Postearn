@@ -52,19 +52,25 @@ export const uploadPostImage = async (buffer) => {
 
 export const deleteCloudinaryAsset = async (publicId) => {
   if (!publicId || typeof publicId !== 'string') {
-    return;
+    return { ok: true, skipped: true };
   }
 
   configureCloudinaryIfReady();
   if (!isCloudinaryConfigured()) {
     console.warn('Skipping Cloudinary cleanup: service is not configured.');
-    return;
+    return { ok: false, skipped: true };
   }
 
   try {
-    await cloudinary.uploader.destroy(publicId, { resource_type: 'image' });
+    const result = await cloudinary.uploader.destroy(publicId, { resource_type: 'image' });
+    if (result && result.result && result.result !== 'ok' && result.result !== 'not found') {
+      console.error('Cloudinary asset cleanup returned unexpected status.');
+      return { ok: false };
+    }
+    return { ok: true };
   } catch (error) {
     // Log sanitized message only — never expose secrets
     console.error('Failed to clean up Cloudinary asset:', error?.message || 'Unknown error');
+    return { ok: false };
   }
 };

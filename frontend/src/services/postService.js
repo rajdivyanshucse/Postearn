@@ -78,3 +78,20 @@ export const deleteCommentRequest = async (postId, commentId) => {
   );
   return response?.data?.data || {};
 };
+
+export const getPostByIdRequest = async (postId) => {
+  const response = await api.get(`/posts/${encodeURIComponent(postId)}`);
+  return response?.data?.data || {};
+};
+
+export const editPostRequest = async (postId, { content }) => {
+  const response = await api.patch(`/posts/${encodeURIComponent(postId)}`, {
+    content: typeof content === 'string' ? content.trim() : '',
+  });
+  return response?.data?.data || {};
+};
+
+export const deletePostRequest = async (postId) => {
+  const response = await api.delete(`/posts/${encodeURIComponent(postId)}`);
+  return response?.data?.data || {};
+};

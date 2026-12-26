@@ -28,9 +28,9 @@
 - **AC-POST-03 (Double-Submit Prevention):** The Publish button disables immediately on click and remains disabled until the request resolves or fails.
 
 ### 1.4 Edit & Delete Post (`AC-MANAGE`)
-- **AC-MANAGE-01 (Owner Edit):** Post authors can edit their own post's text, replace its image, or remove its image (provided either text or image remains). Changes return `200 OK` and appear across feed and detail views.
-- **AC-MANAGE-02 (Owner Delete):** Post authors can delete their own post after confirming a confirmation dialog. The document is removed from `posts`, the UI removes the card immediately/after confirmation, and best-effort Cloudinary deletion runs for any attached `publicId`.
-- **AC-MANAGE-03 (Owner UI Visibility):** Edit and Delete controls appear **only** on posts where `isOwner === true`.
+- **AC-MANAGE-01 (Owner Edit — Phase 16):** Post authors can edit their own post's text via `PATCH /api/posts/:postId` (strict allowlist `['content']`, trimmed `<= 1000` chars, preserves existing image/likes/comments/author). Text-only posts cannot become empty; image posts may clear caption text. Returns `200 OK` and updates feed/search/detail only after server confirmation. *(Image replacement deferred.)*
+- **AC-MANAGE-02 (Owner Delete — Phase 16):** Post authors can delete their own post after inline confirmation. DB deletion runs first (`findOneAndDelete` scoped to author), followed by best-effort Cloudinary cleanup (never leaks `publicId`, sets `mediaCleanupPending: true` if cleanup fails, never deletes media if DB delete fails). UI removes post only after server confirmation.
+- **AC-MANAGE-03 (Owner UI Visibility & Share — Phase 16):** Accessible `Post actions` menu (`Edit post`, `Delete post`) renders **only** when `author._id === currentUser._id`. `Share` button uses Web Share API with clipboard copy fallback targeting `/posts/:postId`.
 
 ### 1.5 Likes & Unlikes (`AC-LIKE`)
 - **AC-LIKE-01 (Immediate Like Update — Phase 11):** Clicking Like toggles active visual state (`aria-pressed="true"`) and increments `likeCount` **immediately** in `FeedPage` (single source of truth), persisting `req.userId` atomically via `$addToSet` without exposing raw `likes[]`.

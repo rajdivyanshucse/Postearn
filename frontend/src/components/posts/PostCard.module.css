@@ -47,8 +47,195 @@
 
 .authorMeta {
   min-width: 0;
+  flex: 1;
   display: flex;
   flex-direction: column;
+}
+
+.menuContainer {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.menuTrigger {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.menuTrigger:hover {
+  background-color: var(--color-secondary-subtle);
+  color: var(--color-text-primary);
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 50;
+  min-width: 148px;
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+.menuItem {
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.menuItem:hover {
+  background-color: var(--color-bg-surface);
+}
+
+.menuItemDanger {
+  color: var(--color-error);
+}
+
+.menuItemDanger:hover {
+  background-color: #fef2f2;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.editForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.editTextarea {
+  width: 100%;
+  padding: var(--space-3);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  resize: vertical;
+}
+
+.editTextareaInvalid {
+  border-color: var(--color-error);
+}
+
+.editFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.editCounter {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.editCounterOver {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.editActions,
+.deleteConfirmActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cancelButton,
+.saveButton,
+.confirmDeleteButton {
+  height: 34px;
+  padding: 0 var(--space-3);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.cancelButton {
+  color: var(--color-text-secondary);
+  background-color: var(--color-secondary-subtle);
+  border: 1px solid var(--color-border);
+}
+
+.saveButton {
+  color: var(--color-text-inverse);
+  background-color: var(--color-primary);
+  border: none;
+}
+
+.saveButton:disabled,
+.confirmDeleteButton:disabled,
+.cancelButton:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.deleteConfirmBox {
+  padding: var(--space-3);
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.deleteConfirmText {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #991b1b;
+}
+
+.confirmDeleteButton {
+  color: var(--color-text-inverse);
+  background-color: var(--color-error);
+  border: none;
+}
+
+.actionError {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-error);
 }
 
 .authorRow {
@@ -163,6 +350,34 @@
   background-color: var(--color-primary-subtle);
 }
 
+.shareButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 var(--space-3);
+  margin-left: auto;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.shareButton:hover {
+  background-color: var(--color-secondary-subtle);
+  color: var(--color-text-primary);
+}
+
+.shareFeedback {
+  font-size: 12px;
+  font-weight: 600;
+  color: #15803d;
+}
+
 .likeButton:active:not(:disabled) {
   transform: scale(0.96);
 }
@@ -198,8 +413,14 @@
   }
 
   .likeButton,
-  .commentButton {
+  .commentButton,
+  .shareButton {
     min-height: 44px;
-    padding: 0 var(--space-4);
+    padding: 0 var(--space-3);
+  }
+
+  .menuTrigger {
+    width: 44px;
+    height: 44px;
   }
 }

@@ -418,3 +418,110 @@ export const deletePostComment = async ({ postId, commentId, userId }) => {
 
   throw new AppError('You are not authorized to delete this comment.', 403, 'FORBIDDEN');
 };
+
+export const getPostById = async ({ postId, currentUserId }) => {
+  const post = await Post.findById(postId)
+    .select('_id content image.url author likes comments._id createdAt')
+    .populate('author', 'name username profileImage.url')
+    .lean();
+
+  if (!post) {
+    throw new AppError('Post not found.', 404, 'POST_NOT_FOUND');
+  }
+
+  return serializeFeedPost(post, currentUserId);
+};
+
+export const updatePostContent = async ({ postId, userId, content }) => {
+  const userObjectId = new mongoose.Types.ObjectId(String(userId));
+
+  const existing = await Post.findById(postId)
+    .select('_id author image.url')
+    .lean();
+
+  if (!existing) {
+    throw new AppError('Post not found.', 404, 'POST_NOT_FOUND');
+  }
+
+  if (!existing.author || existing.author.toString() !== userObjectId.toString()) {
+    throw new AppError('You are not authorized to edit this post.', 403, 'FORBIDDEN');
+  }
+
+  const hasExistingImage = typeof existing.image?.url === 'string' && existing.image.url.trim().length > 0;
+  if (content.length === 0 && !hasExistingImage) {
+    throw new AppError('A post must contain text, an image, or both.', 400, 'VALIDATION_ERROR', [
+      { field: 'content', message: 'A post must contain text, an image, or both.' },
+    ]);
+  }
+
+  // Atomic owner-scoped update preserves image, author, likes, comments, and createdAt
+  const updated = await Post.findOneAndUpdate(
+    { _id: postId, author: userObjectId },
+    { $set: { content } },
+    {
+      returnDocument: 'after',
+      projection: '_id content image.url author likes comments._id createdAt',
+    }
+  )
+    .populate('author', 'name username profileImage.url')
+    .lean();
+
+  if (!updated) {
+    throw new AppError('Post not found.', 404, 'POST_NOT_FOUND');
+  }
+
+  return serializeFeedPost(updated, userId);
+};
+
+export const deletePostRecord = async (
+  { postId, userId },
+  { deleteImage = deleteCloudinaryAsset } = {}
+) => {
+  const userObjectId = new mongoose.Types.ObjectId(String(userId));
+
+  const existing = await Post.findById(postId)
+    .select('_id author image.publicId')
+    .lean();
+
+  if (!existing) {
+    throw new AppError('Post not found.', 404, 'POST_NOT_FOUND');
+  }
+
+  if (!existing.author || existing.author.toString() !== userObjectId.toString()) {
+    throw new AppError('You are not authorized to delete this post.', 403, 'FORBIDDEN');
+  }
+
+  // DB-first atomic owner-scoped delete: never delete Cloudinary asset if DB delete fails
+  const deleted = await Post.findOneAndDelete({
+    _id: postId,
+    author: userObjectId,
+  })
+    .select('_id image.publicId')
+    .lean();
+
+  if (!deleted) {
+    throw new AppError('Post not found.', 404, 'POST_NOT_FOUND');
+  }
+
+  let mediaCleanupPending = false;
+  const publicId = deleted.image?.publicId || '';
+  if (publicId) {
+    try {
+      const cleanupResult = await deleteImage(publicId);
+      if (cleanupResult && cleanupResult.ok === false) {
+        mediaCleanupPending = true;
+      }
+    } catch (cleanupError) {
+      // Log sanitized message only — authoritative DB record is already deleted
+      console.error(
+        'Post deleted from DB but Cloudinary cleanup failed:',
+        cleanupError?.message || 'Unknown error'
+      );
+      mediaCleanupPending = true;
+    }
+  }
+
+  return mediaCleanupPending
+    ? { postId: deleted._id.toString(), mediaCleanupPending: true }
+    : { postId: deleted._id.toString() };
+};

@@ -1,6 +1,6 @@
 # Postearn — 20-Phase Development Tracker
 
-> **Governance Rule:** Only **Phase 15** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 16 until approved by the project owner.
+> **Governance Rule:** Only **Phase 16** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 17 until approved by the project owner.
 
 ---
 
@@ -33,8 +33,8 @@
 | **12** | **Comments System** | Embedded `GET/POST/DELETE /api/posts/:postId/comments` (comment-author-only delete, atomic `$push`/`$elemMatch`+`$pull`, bounded `$slice`), `commentCount` on feed, inline `CommentsSection` in `PostCard`/`FeedPage`, tests & docs | Approved by owner (live Atlas & browser QA pending) | **Complete** *(conditional — Atlas/browser pending)* |
 | **13** | **Feed Filtering & Sorting** | `GET /api/posts` server-side `sort` (`newest`/`oldest`/`popular`) & `type` (`all`/`text`/`image`), keyset pagination & sort-aware cursors, `FeedToolbar`, stale-response race guard in `FeedPage`, tests & docs | Approved by owner (live Atlas & browser QA pending) | **Complete** *(conditional — Atlas/browser pending)* |
 | **14** | **Follow / Unfollow System** | Transactional `POST/DELETE /api/users/:userId/follow` (+ exact standalone compensating fallback), bounded `$slice` `followers`/`following` lists, `isFollowing` on `GET /api/profiles/:username`, `Profile` button & `FollowListModal`, tests & docs | Approved by owner (live Atlas transaction test & browser QA pending) | **Complete** *(conditional — Atlas/browser pending)* |
-| **15** | **Search & Discovery** | `GET /api/search/users` & `GET /api/search/posts` (escaped literal regex, bounded pagination, safe projections), `/search` page (`People`/`Posts` tabs, `UserResultCard`, reused `PostCard`), header link, tests & docs | 103/103 backend tests, 57/57 frontend tests, `vite build` clean; live Atlas & browser QA pending | **In Progress** |
-| **16** | User Profile & Edit Profile Screens | Profile header/stats/posts, Edit Profile form with Cloudinary avatar upload & username conflict handling | Profile edits sync across navbar, profile & authored posts | Not Started |
+| **15** | **Search & Discovery** | `GET /api/search/users` & `GET /api/search/posts` (escaped literal regex, bounded pagination, safe projections), `/search` page (`People`/`Posts` tabs, `UserResultCard`, reused `PostCard`), header link, tests & docs | Approved by owner (live Atlas & browser QA pending) | **Complete** *(conditional — Atlas/browser pending)* |
+| **16** | **Post Management** | Owner-only `PATCH/DELETE /api/posts/:postId` (strict allowlist, DB-first delete + Cloudinary cleanup), `GET /api/posts/:postId` + `/posts/:postId` share target, `PostCard` actions menu/editor/delete confirm/Share button, tests & docs | 110/110 backend tests, 61/61 frontend tests, `vite build` clean; live Atlas/Cloudinary & browser QA pending | **In Progress** |
 | **17** | Follow Graph, Discovery & Search Screens | Followers list, Following list, User Discovery grid, unified debounced Search Results (`All`/`Users`/`Posts`) synced to URL | End-to-end follow counts, lists, discovery & search verified | Not Started |
 | **18** | End-to-End QA, Edge Cases & Responsive Audit | Execute full `ACCEPTANCE_CRITERIA.md` checklist (all 10 edge cases, security review, a11y pass, cross-viewport & browser checks) | Zero critical/high defects; test matrix recorded | Not Started |
 | **19** | Production Deployment (Atlas, Render, Vercel) | Configure prod env vars, MongoDB Atlas IP/user access, deploy backend on Render, deploy frontend on Vercel, lock CORS allowlist | Live production smoke test passing; `/api/health` green | Not Started |
@@ -195,5 +195,16 @@
   - Verified **103 / 103** backend tests, **57 / 57** frontend tests, clean `vite build` (`7.58s`), and `0` prod vulnerabilities in backend and frontend.
   - Authored `docs/SEARCH_DISCOVERY_IMPLEMENTATION.md` and `docs/SEARCH_DISCOVERY_API_TESTING.md`; updated `API_REQUIREMENTS.md`, `ACCEPTANCE_CRITERIA.md`, `SCREEN_INVENTORY.md`.
 - **Pending to close Phase 15:**
-  - Project owner review & approval.
   - Live MongoDB Atlas search/performance verification & interactive browser QA.
+## Phase 16 Progress Log
+
+- **Started:** 2026-12-26
+- **Completed in Phase 16 (pending owner review, live Atlas/Cloudinary & browser QA):**
+  - Added owner-only `PATCH /api/posts/:postId` (strict allowlist `['content']`, preserves image/likes/comments/author, allows clearing caption on image posts), DB-first atomic `DELETE /api/posts/:postId` (best-effort Cloudinary cleanup, never leaks `publicId`, sets `mediaCleanupPending: true` on cleanup failure), and `GET /api/posts/:postId`.
+  - Updated `PostCard` with owner-only accessible `Post actions` menu (`Edit post`, `Delete post`), inline editor (`1000`-char counter, disabled when unchanged/invalid), inline delete confirmation with duplicate lock, and `Share` button (Web Share API + clipboard copy fallback).
+  - Wired edit/delete handlers into `FeedPage`, `SearchPage`, and new protected `/posts/:postId` `PostDetailPage`.
+  - Verified **110 / 110** backend tests, **61 / 61** frontend tests, clean `vite build` (`7.18s`), and `0` prod vulnerabilities in backend and frontend.
+  - Authored `docs/POST_MANAGEMENT_IMPLEMENTATION.md` and `docs/POST_MANAGEMENT_API_TESTING.md`; updated `API_REQUIREMENTS.md`, `ACCEPTANCE_CRITERIA.md`, `SCREEN_INVENTORY.md`.
+- **Pending to close Phase 16:**
+  - Project owner review & approval.
+  - Live MongoDB Atlas & Cloudinary deletion verification + interactive browser QA.

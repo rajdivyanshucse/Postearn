@@ -150,6 +150,7 @@
 ---
 
 ### 5. Edit Post (`/posts/:postId/edit`)
+> **Phase 16 Implementation Note:** Implemented as an inline editor inside `PostCard` (opened from the owner-only accessible `Post actions` menu) backed by `PATCH /api/posts/:postId`. Supports text editing while preserving existing images; image replacement is deferred.
 - **Purpose:** Allow the post author to modify an existing post's text content, replace its image, or remove its existing image.
 - **Main Components:**
   - Page header with back button
@@ -172,7 +173,8 @@
 ---
 
 ### 6. Post Comments (`/posts/:postId`)
-> **Phase 12 Implementation Note:** Embedded comments are now implemented inline on `PostCard` via the expandable `CommentsSection` component (controlled by `FeedPage`). A standalone `/posts/:postId` detail route is not yet built. Delete is restricted strictly to the **comment author** (`403` for post owner).
+> **Phase 16 Update:** Dedicated protected `/posts/:postId` route (`PostDetailPage`) is now implemented to support shareable post links (`Share` button with Web Share API + clipboard copy fallback), complete with likes, expandable comments, and owner edit/delete.
+> **Phase 12 Implementation Note:** Embedded comments are also implemented inline on `PostCard` via the expandable `CommentsSection` component (controlled by `FeedPage`). Delete is restricted strictly to the **comment author** (`403` for post owner).
 - **Purpose:** Display a single post in full detail alongside its complete embedded comments thread and comment composer.
 - **Main Components:**
   - Back-to-feed header

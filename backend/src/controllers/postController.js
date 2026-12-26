@@ -2,15 +2,19 @@ import {
   addPostComment,
   createPostRecord,
   deletePostComment,
+  deletePostRecord,
   getFeedPosts,
+  getPostById,
   getPostComments,
   setPostLikeState,
+  updatePostContent,
 } from '../services/postService.js';
 import {
   validateCommentIdParam,
   validateCommentsQuery,
   validateCreateCommentInput,
   validateCreatePostInput,
+  validateEditPostInput,
   validateFeedQuery,
   validatePostIdParam,
 } from '../utils/postValidators.js';
@@ -160,5 +164,64 @@ export const removeComment = async (req, res, next) => {
     next(error);
   }
 };
+
+export const getSinglePost = async (req, res, next) => {
+  try {
+    const postId = validatePostIdParam(req.params.postId);
+    const post = await getPostById({ postId, currentUserId: req.userId });
+
+    res.status(200).json({
+      success: true,
+      data: { post },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const editPost = async (req, res, next) => {
+  try {
+    const postId = validatePostIdParam(req.params.postId);
+    const { content } = validateEditPostInput(req.body);
+    // Ownership enforced strictly against authenticated req.userId
+    const post = await updatePostContent({
+      postId,
+      userId: req.userId,
+      content,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Post updated successfully.',
+      data: { post },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deletePostHandler = (deps = {}) => async (req, res, next) => {
+  try {
+    const postId = validatePostIdParam(req.params.postId);
+    // Ownership enforced strictly against authenticated req.userId
+    const result = await deletePostRecord(
+      {
+        postId,
+        userId: req.userId,
+      },
+      deps
+    );
+
+    res.status(200).json({
+      success: true,
+      message: 'Post deleted successfully.',
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deletePost = deletePostHandler();
 
 export const createPost = createPostHandler();

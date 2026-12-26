@@ -276,11 +276,11 @@
 - **Possible Errors:** `400 INVALID_LIMIT` / `INVALID_SORT` / `INVALID_TYPE` / `INVALID_CURSOR`, `401 AUTH_REQUIRED`, `500`.
 
 ### `GET /api/posts/:postId`
-- **Auth:** Required
+> **Phase 16 Implemented:** Single-post read route backing shareable `/posts/:postId` URLs. Never exposes raw `likes[]`, `comments[]`, `publicId`, `email`, or `password`.
+- **Auth:** Required (`requireAuth`)
 - **Path Params:** `postId` (`ObjectId`)
-- **Query Params:** Optional `commentsLimit` (default `20`)
-- **Expected Response (`200 OK`):** Single post object (same fields as feed) plus `comments` array populated with each commenter's `{ _id, name, username, profileImage }`.
-- **Possible Errors:** `400` (invalid ObjectId), `401`, `404` (post not found), `500` / `503`.
+- **Expected Response (`200 OK`):** `{ "success": true, "data": { "post": { _id, content, image: { url }, author, likeCount, isLiked, commentCount, createdAt } } }`
+- **Possible Errors:** `400 INVALID_ID`, `401 AUTH_REQUIRED`, `404 POST_NOT_FOUND`, `500`.
 
 ### `POST /api/posts`
 > **Phase 9 Implementation Note:** Supports **text-only** (`application/json`), **image-only** (`multipart/form-data`), and **text + image** (`multipart/form-data`) posts via server-side Cloudinary upload. Public feed (`GET /api/posts`) is deferred to **Phase 10**.
@@ -322,23 +322,21 @@
 - **Possible Errors:** `400 VALIDATION_ERROR` / `UNSUPPORTED_POST_FIELD` / `INVALID_UPLOAD`, `401 AUTH_REQUIRED`, `403 UNTRUSTED_ORIGIN` / `INVALID_CSRF_TOKEN`, `413 IMAGE_TOO_LARGE`, `415 UNSUPPORTED_IMAGE_TYPE` / `INVALID_IMAGE_SIGNATURE`, `502 CLOUDINARY_UPLOAD_FAILED`, `503 CLOUDINARY_NOT_CONFIGURED`, `500`.
 
 ### `PATCH /api/posts/:postId`
-- **Auth:** Required (**Owner only**)
-- **Content-Type:** `multipart/form-data` (or `application/json`)
+> **Phase 16 Implemented (text-only edit; existing image preserved; image replacement deferred):**
+- **Auth:** Required (`validateOrigin`, `verifyCsrfToken`, `requireAuth`, **Owner only**)
+- **Content-Type:** `application/json`
 - **Path Params:** `postId` (`ObjectId`)
-- **Request Fields:**
-  - `content` (optional string, max `1000` chars)
-  - `image` (optional replacement file: JPEG/PNG/WebP, max `5 MB`)
-  - `removeImage` (optional `"true"` to clear existing image)
-  - *Invariant:* Resulting post must still have non-empty `content` OR an `image`.
-- **Expected Response (`200 OK`):** Updated post object.
-- **Possible Errors:** `400` (invalid ID, empty resulting post, validation error), `401`, `403` (not post author), `404` (post not found), `413`, `415`, `502` (Cloudinary error), `500` / `503`.
+- **Allowed Request Field (strict allowlist):** `{ "content": "Updated text" }` (trimmed, max `1000` chars; rejects any protected/extra field with `400 UNSUPPORTED_POST_FIELD`).
+- **Invariant:** Resulting post must have non-empty `content` **or** an existing `image.url`.
+- **Expected Response (`200 OK`):** `{ "success": true, "message": "Post updated successfully.", "data": { "post": { ...safeFeedPost } } }`
+- **Possible Errors:** `400 INVALID_ID` / `VALIDATION_ERROR` / `UNSUPPORTED_POST_FIELD`, `401 AUTH_REQUIRED`, `403 FORBIDDEN` / `UNTRUSTED_ORIGIN` / `INVALID_CSRF_TOKEN`, `404 POST_NOT_FOUND`, `500`.
 
 ### `DELETE /api/posts/:postId`
-- **Auth:** Required (**Owner only**)
+> **Phase 16 Implemented (DB-first atomic owner-scoped delete + best-effort Cloudinary cleanup):**
+- **Auth:** Required (`validateOrigin`, `verifyCsrfToken`, `requireAuth`, **Owner only**)
 - **Path Params:** `postId` (`ObjectId`)
-- **Expected Response (`200 OK`):** `{ "success": true, "message": "Post deleted successfully", "data": { "postId": "6620..." } }`
-- **Side Effect:** Deletes associated Cloudinary image (best-effort) using stored `publicId`.
-- **Possible Errors:** `400` (invalid ID), `401`, `403` (not post author), `404` (post not found), `500` / `503`.
+- **Expected Response (`200 OK`):** `{ "success": true, "message": "Post deleted successfully.", "data": { "postId": "6620..." } }` *(adds `mediaCleanupPending: true` only if post-delete Cloudinary cleanup fails; never leaks `publicId`)*
+- **Possible Errors:** `400 INVALID_ID`, `401 AUTH_REQUIRED`, `403 FORBIDDEN` / `UNTRUSTED_ORIGIN` / `INVALID_CSRF_TOKEN`, `404 POST_NOT_FOUND`, `500`.
 
 ---
 
