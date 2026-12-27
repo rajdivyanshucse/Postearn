@@ -34,17 +34,12 @@
   text-decoration: none;
 }
 
-.brandMark {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-md);
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 15px;
+.brandLogo {
+  height: 34px;
+  width: auto;
+  max-width: 160px;
+  object-fit: contain;
+  display: block;
 }
 
 .nav {
@@ -282,6 +277,11 @@
   .headerInner {
     padding: 0 var(--space-3);
     gap: var(--space-2);
+  }
+
+  .brandLogo {
+    height: 28px;
+    max-width: 124px;
   }
 
   .nav {

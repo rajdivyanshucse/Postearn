@@ -496,11 +496,8 @@ export default function SearchPage() {
     <div className={styles.page}>
       <header className={styles.header}>
         <div className={styles.headerInner}>
-          <Link to="/" className={styles.brand}>
-            <span className={styles.brandMark} aria-hidden="true">
-              P
-            </span>
-            <span>Postearn</span>
+          <Link to="/" className={styles.brand} aria-label="Postearn home">
+            <img src="/logo.png" alt="Postearn" className={styles.brandLogo} />
           </Link>
 
           <nav className={styles.nav} aria-label="Primary navigation">

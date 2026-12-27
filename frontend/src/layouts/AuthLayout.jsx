@@ -3,10 +3,7 @@ import styles from './AuthLayout.module.css';
 function BrandLogo() {
   return (
     <div className={styles.logo}>
-      <span className={styles.logoMark} aria-hidden="true">
-        P
-      </span>
-      <span>Postearn</span>
+      <img src="/logo.png" alt="Postearn" className={styles.logoImage} />
     </div>
   );
 }
