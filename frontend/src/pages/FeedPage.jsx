@@ -17,6 +17,7 @@ import {
 } from '../services/postService.js';
 import { extractApiError } from '../services/api.js';
 import { AuthAlert } from '../components/auth/AuthForm.jsx';
+import ThemeSelector from '../components/common/ThemeSelector.jsx';
 import FeedToolbar from '../components/posts/FeedToolbar.jsx';
 import PostComposer from '../components/posts/PostComposer.jsx';
 import PostList from '../components/posts/PostList.jsx';
@@ -580,6 +581,7 @@ export default function FeedPage() {
                 Profile
               </Link>
             ) : null}
+            <ThemeSelector compact />
             <button
               type="button"
               className={styles.logoutButton}

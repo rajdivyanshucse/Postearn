@@ -5,6 +5,7 @@ import { getMyProfile, updateMyProfile } from '../services/profileService.js';
 import { extractApiError } from '../services/api.js';
 import { getInitials, validateProfileForm } from '../utils/profileValidation.js';
 import LoadingScreen from '../components/common/LoadingScreen.jsx';
+import ThemeSelector from '../components/common/ThemeSelector.jsx';
 import styles from './EditProfile.module.css';
 
 export default function EditProfile() {
@@ -135,9 +136,12 @@ export default function EditProfile() {
   return (
     <main className={styles.page}>
       <div className={styles.container}>
-        <Link to={profileBackUrl} className={styles.backLink}>
-          &larr; Back to Profile
-        </Link>
+        <div className={styles.topBar}>
+          <Link to={profileBackUrl} className={styles.backLink}>
+            &larr; Back to Profile
+          </Link>
+          <ThemeSelector compact />
+        </div>
 
         <section className={styles.card}>
           <h1 className={styles.title}>Edit Profile</h1>

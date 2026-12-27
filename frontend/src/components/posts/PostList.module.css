@@ -24,7 +24,7 @@
   width: 40px;
   height: 40px;
   border-radius: var(--radius-full);
-  background-color: #e2e8f0;
+  background-color: var(--color-bg-skeleton);
   flex-shrink: 0;
   animation: pulse 1.4s ease-in-out infinite;
 }
@@ -39,7 +39,7 @@
 .skeletonLine {
   height: 12px;
   border-radius: var(--radius-sm);
-  background-color: #e2e8f0;
+  background-color: var(--color-bg-skeleton);
   animation: pulse 1.4s ease-in-out infinite;
 }
 
@@ -135,9 +135,9 @@
   width: 100%;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #b91c1c;
+  background-color: var(--color-error-bg);
+  border: 1px solid var(--color-error-border);
+  color: var(--color-error-text);
   font-size: 13px;
   display: flex;
   align-items: center;
@@ -152,15 +152,15 @@
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
-  color: #b91c1c;
-  background-color: #ffffff;
-  border: 1px solid #fca5a5;
+  color: var(--color-error-text);
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-error-border-strong);
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .inlineRetry:hover {
-  background-color: #fee2e2;
+  background-color: var(--color-error-bg-hover);
 }
 
 .caughtUp {

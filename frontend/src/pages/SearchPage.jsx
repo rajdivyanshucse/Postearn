@@ -19,6 +19,7 @@ import {
   unlikePostRequest,
 } from '../services/postService.js';
 import { extractApiError } from '../services/api.js';
+import ThemeSelector from '../components/common/ThemeSelector.jsx';
 import UserResultCard from '../components/search/UserResultCard.jsx';
 import PostCard from '../components/posts/PostCard.jsx';
 import styles from './SearchPage.module.css';
@@ -509,6 +510,7 @@ export default function SearchPage() {
                 Profile
               </Link>
             ) : null}
+            <ThemeSelector compact />
           </nav>
         </div>
       </header>

@@ -18,6 +18,7 @@ import {
 import { extractApiError } from '../services/api.js';
 import { formatJoinedDate, getInitials } from '../utils/profileValidation.js';
 import LoadingScreen from '../components/common/LoadingScreen.jsx';
+import ThemeSelector from '../components/common/ThemeSelector.jsx';
 import FollowListModal from '../components/profile/FollowListModal.jsx';
 import PostList from '../components/posts/PostList.jsx';
 import styles from './Profile.module.css';
@@ -449,6 +450,7 @@ export default function Profile() {
           <Link to="/" className={styles.backLink}>
             &larr; Back to Home
           </Link>
+          <ThemeSelector compact />
         </nav>
 
         {successMessage ? (

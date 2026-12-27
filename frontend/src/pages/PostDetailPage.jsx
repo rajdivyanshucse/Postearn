@@ -14,6 +14,7 @@ import {
 } from '../services/postService.js';
 import { extractApiError } from '../services/api.js';
 import LoadingScreen from '../components/common/LoadingScreen.jsx';
+import ThemeSelector from '../components/common/ThemeSelector.jsx';
 import PostCard from '../components/posts/PostCard.jsx';
 import styles from './PostDetailPage.module.css';
 
@@ -219,6 +220,7 @@ export default function PostDetailPage() {
           <Link to="/" className={styles.backLink}>
             &larr; Back to Feed
           </Link>
+          <ThemeSelector compact />
         </nav>
 
         {status === 'not_found' ? (

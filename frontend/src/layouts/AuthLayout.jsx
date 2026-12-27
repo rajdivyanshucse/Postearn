@@ -1,3 +1,4 @@
+import ThemeSelector from '../components/common/ThemeSelector.jsx';
 import styles from './AuthLayout.module.css';
 
 function BrandLogo() {
@@ -11,6 +12,9 @@ function BrandLogo() {
 export default function AuthLayout({ title, subtitle, footer, children }) {
   return (
     <div className={styles.page}>
+      <div className={styles.themeBar}>
+        <ThemeSelector />
+      </div>
       <div className={styles.shell}>
         <aside className={styles.brandPanel} aria-label="About Postearn">
           <BrandLogo />

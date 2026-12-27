@@ -22,8 +22,8 @@
   font-size: 15px;
   line-height: 1.5;
   color: var(--color-text-primary);
-  background-color: var(--color-bg-card);
-  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-bg-input);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-md);
   resize: vertical;
   transition: border-color 120ms ease, box-shadow 120ms ease;
@@ -36,7 +36,7 @@
 .textarea:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 .textarea:disabled {
@@ -51,7 +51,7 @@
 
 .textareaError:focus {
   border-color: var(--color-error);
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+  box-shadow: 0 0 0 3px var(--color-error-ring);
 }
 
 .hiddenFileInput {
@@ -82,8 +82,8 @@
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: #ffffff;
-  background-color: rgba(15, 23, 42, 0.78);
+  color: var(--color-overlay-control-text);
+  background-color: var(--color-overlay-control-bg);
   border: none;
   border-radius: var(--radius-full);
   cursor: pointer;
@@ -91,7 +91,7 @@
 }
 
 .removeImageButton:hover:not(:disabled) {
-  background-color: rgba(15, 23, 42, 0.92);
+  background-color: var(--color-overlay-control-bg-hover);
 }
 
 .removeImageButton:disabled {
@@ -142,7 +142,7 @@
 
 .photoButton:hover:not(:disabled) {
   background-color: var(--color-secondary-subtle);
-  border-color: #94a3b8;
+  border-color: var(--color-border-input-hover);
 }
 
 .photoButton:disabled {
@@ -197,8 +197,8 @@
 .spinner {
   width: 15px;
   height: 15px;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #ffffff;
+  border: 2px solid color-mix(in srgb, var(--color-text-inverse) 35%, transparent);
+  border-top-color: var(--color-text-inverse);
   border-radius: var(--radius-full);
   animation: spin 0.75s linear infinite;
 }
@@ -207,9 +207,9 @@
   margin: 0;
   padding: var(--space-3);
   border-radius: var(--radius-md);
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #b91c1c;
+  background-color: var(--color-error-bg);
+  border: 1px solid var(--color-error-border);
+  color: var(--color-error-text);
   font-size: 13px;
 }
 
@@ -217,9 +217,9 @@
   margin: 0;
   padding: var(--space-3);
   border-radius: var(--radius-md);
-  background-color: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #15803d;
+  background-color: var(--color-success-bg);
+  border: 1px solid var(--color-success-border);
+  color: var(--color-success);
   font-size: 13px;
 }
 

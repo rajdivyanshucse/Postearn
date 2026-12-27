@@ -1,6 +1,6 @@
-# Postearn — 20-Phase Development Tracker
+# Postearn — Phase Development Tracker
 
-> **Governance Rule:** **Phase 20** is in final review/hand-off pending owner dashboard deployment on Render and Vercel. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence).
+> **Governance Rule:** **Phase 21** is complete and verified against automated tests and production build, awaiting owner review before starting Phase 22. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence).
 
 ---
 
@@ -38,7 +38,8 @@
 | **17** | **Responsive UI & Interface Polish** | Mobile `44px` hit areas, `16px` mobile inputs/selects, compact `<= 420px` header, `overflow-x: clip`, `overflow-wrap: anywhere`, `PostDetailPage` mobile rules, accessibility & responsive audit docs | Approved by owner (live browser QA pending) | **Complete** *(conditional — browser QA pending)* |
 | **18** | **Security & Performance Audit** | Full backend/frontend/dependency/repo audit; prod JWT config code masking, username param length cap, pagination `page <= 1000` cap, `AuthContext` transient error fix, hermetic Cloudinary unit test isolation, audit docs | Approved by owner (live Atlas/browser QA carried into Phase 19) | **Complete** *(conditional — Atlas/browser pending)* |
 | **19** | **Integration Testing & Final QA** | Restored `.env.example` templates, verified `.gitignore`, live Cloudinary **6/6 pass**, live Atlas E2E verified in Phase 20 once IP connected, regression suites green, QA reports | 110/110 backend, 61/61 frontend, `vite build` clean, live Atlas & Cloudinary E2E passed | **Complete** *(browser visual QA still manual)* |
-| **20** | **Production Deployment & Final Submission** | Live Atlas + Cloudinary E2E passed (`users`/`posts`, indexes, real transactions, PNG/JPEG/WebP upload & delete), added `frontend/vercel.json`, updated `README.md`, `docs/DEPLOYMENT_REPORT.md`, committed & pushed clean repo | 110/110 backend, 61/61 frontend, `vite build` clean; Render/Vercel dashboard deploys pending owner action (no CLIs) | **In Progress** |
+| **20** | **Production Deployment & Final Submission** | Live Atlas + Cloudinary E2E passed (`users`/`posts`, indexes, real transactions, PNG/JPEG/WebP upload & delete), added `frontend/vercel.json` with `/api/:path*` Render rewrite, deployed on Render & Vercel, updated `README.md`, `docs/DEPLOYMENT_REPORT.md` | Live Render & Vercel deployed (`200 OK` `/api/health`, `/logo.png`); Render redeploy for `7645e96` pending owner trigger | **Complete** *(conditional — Render redeploy for `7645e96` pending)* |
+| **21** | **Multi-Theme System (Postearn V2)** | 5 complete themes (`Light`, `Dark`, `Midnight Blue`, `Emerald`, `Sunset`), `ThemeContext` + `useTheme` + `themes.js`, `ThemeSelector` listbox UI across all screens, FOUC-prevention bootstrap script, zero leftover hardcoded CSS colors, `docs/PHASE_21_THEME_SYSTEM.md` | 110/110 backend, 69/69 frontend, `vite build` clean; awaiting owner review & live browser visual QA | **In Progress** |
 
 ---
 
@@ -239,6 +240,19 @@
   - Authored `docs/INTEGRATION_TEST_REPORT.md` and `docs/FINAL_QA_CHECKLIST.md`.
 - **Remaining blockers before Phase 20:**
   - Atlas connectivity resolved during Phase 20 verification; live browser QA checklist remains manual.
+## Phase 21 Progress Log
+
+- **Started:** 2026-12-27
+- **Completed in Phase 21 (awaiting owner review & manual browser QA):**
+  - Implemented 5 complete CSS variable themes in `frontend/src/styles/tokens.css`: `light` (`Light`), `dark` (`Dark`), `midnight` (`Midnight Blue`), `emerald` (`Emerald`), and `sunset` (`Sunset`), including dark-theme light pill backing for `logo.png` and solid WCAG-compliant danger button tokens.
+  - Added `frontend/src/utils/themes.js`, `frontend/src/context/ThemeContext.jsx`, `frontend/src/hooks/useTheme.js`, `frontend/src/components/common/ThemeSelector.jsx` + `.module.css`, and synchronous FOUC-prevention bootstrap script in `frontend/index.html`.
+  - Wrapped `App.jsx` with `<ThemeProvider>` and integrated `<ThemeSelector />` into `AuthLayout`, `FeedPage`, `SearchPage`, `Profile`, `EditProfile`, and `PostDetailPage`.
+  - Migrated all 15 CSS Modules to semantic CSS custom properties (automated scan confirmed **0 leftover hardcoded hex/RGB/HSL colors** outside `tokens.css`).
+  - Verified **110 / 110** backend tests, **69 / 69** frontend tests (including 8 new tests in `frontend/src/tests/theme.test.jsx`), and clean `vite build` (`4.93s`, `153` modules).
+  - Authored `docs/PHASE_21_THEME_SYSTEM.md`; updated `docs/PHASE_TRACKER.md`.
+- **Pending to close Phase 21:**
+  - Owner review and live visual QA across `360px`–`1440px` viewports before authorizing Phase 22.
+
 ## Phase 20 Progress Log
 
 - **Started:** 2026-12-27

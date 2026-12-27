@@ -36,7 +36,7 @@
   border-radius: var(--radius-full);
   background-color: var(--color-primary-subtle);
   color: var(--color-primary-hover);
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--color-primary-border);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -84,7 +84,7 @@
   z-index: 50;
   min-width: 148px;
   max-width: calc(100vw - 32px);
-  background-color: var(--color-bg-card);
+  background-color: var(--color-bg-dropdown);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
@@ -116,7 +116,7 @@
 }
 
 .menuItemDanger:hover {
-  background-color: #fef2f2;
+  background-color: var(--color-error-bg);
 }
 
 .srOnly {
@@ -144,8 +144,8 @@
   font-size: 14px;
   line-height: 1.5;
   color: var(--color-text-primary);
-  background-color: var(--color-bg-surface);
-  border: 1px solid var(--color-border);
+  background-color: var(--color-bg-input);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-md);
   resize: vertical;
 }
@@ -212,8 +212,8 @@
 
 .deleteConfirmBox {
   padding: var(--space-3);
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
+  background-color: var(--color-error-bg);
+  border: 1px solid var(--color-error-border);
   border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
@@ -224,13 +224,17 @@
   margin: 0;
   font-size: 13px;
   font-weight: 600;
-  color: #991b1b;
+  color: var(--color-error-text);
 }
 
 .confirmDeleteButton {
-  color: var(--color-text-inverse);
-  background-color: var(--color-error);
+  color: var(--color-danger-solid-text);
+  background-color: var(--color-danger-solid-bg);
   border: none;
+}
+
+.confirmDeleteButton:hover:not(:disabled) {
+  background-color: var(--color-danger-solid-hover);
 }
 
 .actionError {
@@ -320,7 +324,7 @@
 }
 
 .likeButton:hover:not(:disabled) {
-  background-color: #fff1f2;
+  background-color: var(--color-like-bg);
   color: var(--color-like);
 }
 
@@ -376,7 +380,7 @@
 .shareFeedback {
   font-size: 12px;
   font-weight: 600;
-  color: #15803d;
+  color: var(--color-success);
 }
 
 .likeButton:active:not(:disabled) {
@@ -390,12 +394,12 @@
 
 .liked {
   color: var(--color-like);
-  background-color: #fff1f2;
+  background-color: var(--color-like-bg);
 }
 
 .liked:hover:not(:disabled) {
-  background-color: #ffe4e6;
-  color: #be123c;
+  background-color: var(--color-like-bg-hover);
+  color: var(--color-like-hover);
 }
 
 .likeError {

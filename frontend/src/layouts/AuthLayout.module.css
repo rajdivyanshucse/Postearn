@@ -1,10 +1,19 @@
 .page {
   min-height: 100vh;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: var(--space-8) var(--space-6);
   background-color: var(--color-bg-main);
+  position: relative;
+}
+
+.themeBar {
+  position: fixed;
+  top: var(--space-4);
+  right: var(--space-4);
+  z-index: 250;
 }
 
 .shell {
@@ -38,6 +47,9 @@
   max-width: 100%;
   object-fit: contain;
   display: block;
+  background-color: var(--color-logo-bg);
+  padding: var(--logo-padding);
+  border-radius: var(--radius-md);
 }
 
 .heroTitle {
@@ -124,8 +136,18 @@
 @media (max-width: 767px) {
   .page {
     padding: var(--space-4);
-    align-items: flex-start;
-    padding-top: var(--space-8);
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: var(--space-4);
+    gap: var(--space-4);
+  }
+
+  .themeBar {
+    position: static;
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    justify-content: flex-end;
   }
 
   .card {
