@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import Post from '../models/Post.js';
+import User from '../models/User.js';
 import AppError from '../utils/appError.js';
 import { deleteCloudinaryAsset, uploadPostImage } from './cloudinaryService.js';
 import {
@@ -275,6 +276,48 @@ export const getFeedPosts = async ({
     filters: {
       sort,
       type,
+    },
+  };
+};
+
+export const getUserPosts = async ({ authorId, limit, cursor, currentUserId }) => {
+  const userExists = await User.exists({ _id: authorId });
+  if (!userExists) {
+    throw new AppError('User not found.', 404, 'USER_NOT_FOUND');
+  }
+
+  const authorFilter = { author: new mongoose.Types.ObjectId(String(authorId)) };
+  const cursorFilter = cursor
+    ? {
+        $or: [
+          { createdAt: { $lt: cursor.createdAt } },
+          { createdAt: cursor.createdAt, _id: { $lt: cursor.id } },
+        ],
+      }
+    : {};
+
+  const filter = combineFilters(authorFilter, cursorFilter);
+
+  const docs = await Post.find(filter)
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(limit + 1)
+    .select('_id content image.url author likes comments._id createdAt')
+    .populate('author', 'name username profileImage.url')
+    .lean();
+
+  const hasMore = docs.length > limit;
+  const pageDocs = hasMore ? docs.slice(0, limit) : docs;
+  const lastDoc = hasMore ? pageDocs[pageDocs.length - 1] : null;
+  const nextCursor = lastDoc
+    ? encodeFeedCursor(lastDoc.createdAt, lastDoc._id, { sort: 'newest' })
+    : null;
+
+  return {
+    posts: pageDocs.map((doc) => serializeFeedPost(doc, currentUserId)),
+    pagination: {
+      limit,
+      hasMore,
+      nextCursor,
     },
   };
 };

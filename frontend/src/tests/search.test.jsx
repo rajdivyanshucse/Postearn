@@ -215,6 +215,11 @@ describe('Frontend Search & Discovery (Phase 15)', () => {
           data: { success: true, data: { user: { ...divyaResult, bio: 'Hello from Div' } } },
         });
       }
+      if (url.endsWith('/posts')) {
+        return Promise.resolve({
+          data: { success: true, data: { posts: [], pagination: { limit: 10, hasMore: false, nextCursor: null } } },
+        });
+      }
       return Promise.reject(new Error(`Unexpected GET ${url}`));
     });
 

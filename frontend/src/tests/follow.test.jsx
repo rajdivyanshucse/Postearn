@@ -46,6 +46,10 @@ const renderAt = (path) =>
     </MemoryRouter>
   );
 
+const emptyUserPosts = {
+  data: { success: true, data: { posts: [], pagination: { limit: 10, hasMore: false, nextCursor: null } } },
+};
+
 describe('Frontend Follow / Unfollow System (Phase 14)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -56,6 +60,7 @@ describe('Frontend Follow / Unfollow System (Phase 14)', () => {
       if (url === '/auth/me') return Promise.resolve({ data: { success: true, data: { user: currentUser } } });
       if (url === '/profiles/aarav_sharma') return Promise.resolve({ data: { success: true, data: { user: currentUser } } });
       if (url === '/profiles/priya_v') return Promise.resolve({ data: { success: true, data: { user: { ...otherUser, isFollowing: true } } } });
+      if (url.endsWith('/posts')) return Promise.resolve(emptyUserPosts);
       return Promise.reject(new Error(`Unexpected GET ${url}`));
     });
 
@@ -79,6 +84,7 @@ describe('Frontend Follow / Unfollow System (Phase 14)', () => {
     vi.spyOn(api, 'get').mockImplementation((url) => {
       if (url === '/auth/me') return Promise.resolve({ data: { success: true, data: { user: currentUser } } });
       if (url === '/profiles/priya_v') return Promise.resolve({ data: { success: true, data: { user: otherUser } } });
+      if (url.endsWith('/posts')) return Promise.resolve(emptyUserPosts);
       return Promise.reject(new Error(`Unexpected GET ${url}`));
     });
 
@@ -124,6 +130,7 @@ describe('Frontend Follow / Unfollow System (Phase 14)', () => {
     vi.spyOn(api, 'get').mockImplementation((url) => {
       if (url === '/auth/me') return Promise.resolve({ data: { success: true, data: { user: currentUser } } });
       if (url === '/profiles/priya_v') return Promise.resolve({ data: { success: true, data: { user: otherUser } } });
+      if (url.endsWith('/posts')) return Promise.resolve(emptyUserPosts);
       return Promise.reject(new Error(`Unexpected GET ${url}`));
     });
     vi.spyOn(api, 'post').mockRejectedValueOnce({ code: 'ERR_NETWORK' });
@@ -171,6 +178,7 @@ describe('Frontend Follow / Unfollow System (Phase 14)', () => {
           data: { success: true, data: { users: [], pagination: { page: 1, limit: 10, hasMore: false } } },
         });
       }
+      if (url.endsWith('/posts')) return Promise.resolve(emptyUserPosts);
       return Promise.reject(new Error(`Unexpected GET ${url}`));
     });
 
@@ -203,6 +211,7 @@ describe('Frontend Follow / Unfollow System (Phase 14)', () => {
           data: { success: true, data: { users: [], pagination: { page: 1, limit: 10, hasMore: false } } },
         });
       }
+      if (url.endsWith('/posts')) return Promise.resolve(emptyUserPosts);
       return Promise.reject(new Error(`Unexpected GET ${url}`));
     });
 

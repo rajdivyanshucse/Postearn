@@ -38,18 +38,25 @@ const renderAt = (initialPath) =>
     </MemoryRouter>
   );
 
+const emptyPostsResponse = {
+  data: { success: true, data: { posts: [], pagination: { limit: 10, hasMore: false, nextCursor: null } } },
+};
+
 describe('Frontend Profile & Edit Profile', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('renders own profile with Edit Profile button and posts placeholder', async () => {
+  it('renders own profile with Edit Profile button and empty posts state', async () => {
     vi.spyOn(api, 'get').mockImplementation((url) => {
       if (url === '/auth/me') {
         return Promise.resolve({ data: { success: true, data: { user: currentUser } } });
       }
       if (url === '/profiles/aarav_sharma') {
         return Promise.resolve({ data: { success: true, data: { user: currentUser } } });
+      }
+      if (url === `/users/${currentUser._id}/posts`) {
+        return Promise.resolve(emptyPostsResponse);
       }
       return Promise.reject(new Error(`Unexpected GET ${url}`));
     });
@@ -62,10 +69,10 @@ describe('Frontend Profile & Edit Profile', () => {
     expect(screen.getByText('3')).toBeInTheDocument();
     expect(screen.getByText('5')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /edit profile/i })).toBeInTheDocument();
-    expect(screen.getByText(/no posts to display yet/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /no posts yet/i })).toBeInTheDocument();
   });
 
-  it('renders another user profile without Edit Profile button and with Follow button', async () => {
+  it('renders another user profile without Edit Profile button, with Follow button and user posts', async () => {
     vi.spyOn(api, 'get').mockImplementation((url) => {
       if (url === '/auth/me') {
         return Promise.resolve({ data: { success: true, data: { user: currentUser } } });
@@ -73,20 +80,43 @@ describe('Frontend Profile & Edit Profile', () => {
       if (url === '/profiles/priya_v') {
         return Promise.resolve({ data: { success: true, data: { user: otherUser } } });
       }
+      if (url === `/users/${otherUser._id}/posts`) {
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: {
+              posts: [
+                {
+                  _id: 'priya-post-1',
+                  content: 'Hello from Priya profile!',
+                  image: { url: '' },
+                  author: otherUser,
+                  likeCount: 2,
+                  isLiked: false,
+                  commentCount: 0,
+                  createdAt: '2026-12-26T08:00:00.000Z',
+                },
+              ],
+              pagination: { limit: 10, hasMore: false, nextCursor: null },
+            },
+          },
+        });
+      }
       return Promise.reject(new Error(`Unexpected GET ${url}`));
     });
 
     renderAt('/profile/priya_v');
 
     expect(await screen.findByRole('heading', { name: 'Priya Verma' })).toBeInTheDocument();
-    expect(screen.getByText('@priya_v')).toBeInTheDocument();
+    expect(screen.getAllByText('@priya_v').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Product designer')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /priya verma's avatar/i })).toHaveAttribute(
+    expect(screen.getAllByRole('img', { name: /priya verma's avatar/i })[0]).toHaveAttribute(
       'src',
       otherUser.profileImage.url
     );
     expect(screen.queryByRole('link', { name: /edit profile/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^follow$/i })).toBeInTheDocument();
+    expect(await screen.findByText('Hello from Priya profile!')).toBeInTheDocument();
   });
 
   it('renders not-found state for missing user and retry state on error', async () => {
@@ -106,6 +136,9 @@ describe('Frontend Profile & Edit Profile', () => {
     vi.spyOn(api, 'get').mockImplementation((url) => {
       if (url === '/auth/me') {
         return Promise.resolve({ data: { success: true, data: { user: currentUser } } });
+      }
+      if (url === `/users/${currentUser._id}/posts`) {
+        return Promise.resolve(emptyPostsResponse);
       }
       attempts += 1;
       if (attempts === 1) {
@@ -176,6 +209,9 @@ describe('Frontend Profile & Edit Profile', () => {
       if (url === '/profiles/aarav_updated') {
         return Promise.resolve({ data: { success: true, data: { user: updatedUser } } });
       }
+      if (url === `/users/${updatedUser._id}/posts`) {
+        return Promise.resolve(emptyPostsResponse);
+      }
       return Promise.reject(new Error(`Unexpected GET ${url}`));
     });
     const patchSpy = vi.spyOn(api, 'patch').mockResolvedValueOnce({
@@ -239,6 +275,9 @@ describe('Frontend Profile & Edit Profile', () => {
     vi.spyOn(api, 'get').mockImplementation((url) => {
       if (url === '/auth/me' || url === '/profiles/me' || url === '/profiles/aarav_sharma') {
         return Promise.resolve({ data: { success: true, data: { user: currentUser } } });
+      }
+      if (url === `/users/${currentUser._id}/posts`) {
+        return Promise.resolve(emptyPostsResponse);
       }
       return Promise.reject(new Error(`Unexpected GET ${url}`));
     });

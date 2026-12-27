@@ -95,3 +95,12 @@ export const deletePostRequest = async (postId) => {
   const response = await api.delete(`/posts/${encodeURIComponent(postId)}`);
   return response?.data?.data || {};
 };
+
+export const getUserPostsRequest = async (userId, { limit = DEFAULT_FEED_LIMIT, cursor = null } = {}) => {
+  const params = { limit };
+  if (cursor) {
+    params.cursor = cursor;
+  }
+  const response = await api.get(`/users/${encodeURIComponent(userId)}/posts`, { params });
+  return response?.data?.data || { posts: [], pagination: { limit, hasMore: false, nextCursor: null } };
+};

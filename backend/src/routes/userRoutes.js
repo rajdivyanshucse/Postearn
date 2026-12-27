@@ -5,6 +5,7 @@ import {
   listFollowing,
   unfollowUser,
 } from '../controllers/followController.js';
+import { listUserPosts } from '../controllers/postController.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
 import { validateOrigin, verifyCsrfToken } from '../middleware/csrfMiddleware.js';
 
@@ -14,5 +15,6 @@ router.post('/:userId/follow', validateOrigin, verifyCsrfToken, requireAuth, fol
 router.delete('/:userId/follow', validateOrigin, verifyCsrfToken, requireAuth, unfollowUser);
 router.get('/:userId/followers', requireAuth, listFollowers);
 router.get('/:userId/following', requireAuth, listFollowing);
+router.get('/:userId/posts', requireAuth, listUserPosts);
 
 export default router;

@@ -42,6 +42,8 @@ export default function PostList({
   onDeleteComment,
   onEditPost,
   onDeletePost,
+  emptyTitle = 'No posts yet',
+  emptyMessage = 'Be the first to share an update using the composer above.',
 }) {
   if (isInitialLoading) {
     return <FeedSkeleton />;
@@ -62,10 +64,8 @@ export default function PostList({
   if (posts.length === 0) {
     return (
       <section className={styles.stateCard}>
-        <h2 className={styles.stateTitle}>No posts yet</h2>
-        <p className={styles.stateText}>
-          Be the first to share an update using the composer above.
-        </p>
+        <h2 className={styles.stateTitle}>{emptyTitle}</h2>
+        <p className={styles.stateText}>{emptyMessage}</p>
       </section>
     );
   }

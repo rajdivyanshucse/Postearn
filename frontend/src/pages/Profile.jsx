@@ -3,11 +3,36 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getProfileByUsername } from '../services/profileService.js';
 import { followUserRequest, unfollowUserRequest } from '../services/followService.js';
+import {
+  addCommentRequest,
+  DEFAULT_COMMENTS_LIMIT,
+  DEFAULT_FEED_LIMIT,
+  deleteCommentRequest,
+  deletePostRequest,
+  editPostRequest,
+  getCommentsRequest,
+  getUserPostsRequest,
+  likePostRequest,
+  unlikePostRequest,
+} from '../services/postService.js';
 import { extractApiError } from '../services/api.js';
 import { formatJoinedDate, getInitials } from '../utils/profileValidation.js';
 import LoadingScreen from '../components/common/LoadingScreen.jsx';
 import FollowListModal from '../components/profile/FollowListModal.jsx';
+import PostList from '../components/posts/PostList.jsx';
 import styles from './Profile.module.css';
+
+const mergeUniqueById = (existing, incoming) => {
+  const seen = new Set(existing.map((item) => item._id));
+  const merged = [...existing];
+  for (const item of incoming) {
+    if (item?._id && !seen.has(item._id)) {
+      seen.add(item._id);
+      merged.push(item);
+    }
+  }
+  return merged;
+};
 
 export default function Profile() {
   const { username } = useParams();
@@ -21,10 +46,69 @@ export default function Profile() {
 
   const [isFollowPending, setIsFollowPending] = useState(false);
   const [followError, setFollowError] = useState('');
-  const [activeListModal, setActiveListModal] = useState(null); // null | 'followers' | 'following'
+  const [activeListModal, setActiveListModal] = useState(null);
+
+  const [posts, setPosts] = useState([]);
+  const [nextCursor, setNextCursor] = useState(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [isPostsLoading, setIsPostsLoading] = useState(false);
+  const [postsError, setPostsError] = useState('');
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState('');
+
+  const [pendingLikeIds, setPendingLikeIds] = useState(() => new Set());
+  const [likeErrors, setLikeErrors] = useState({});
+  const [commentsByPost, setCommentsByPost] = useState({});
+
   const followPendingRef = useRef(false);
+  const postsRequestIdRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+  const pendingLikeRef = useRef(new Set());
+  const fetchingCommentsRef = useRef(new Set());
+  const postsRef = useRef(posts);
+  const commentsRef = useRef(commentsByPost);
+
+  useEffect(() => {
+    postsRef.current = posts;
+  }, [posts]);
+
+  useEffect(() => {
+    commentsRef.current = commentsByPost;
+  }, [commentsByPost]);
 
   const successMessage = location.state?.profileUpdatedMessage || '';
+
+  const loadUserPosts = useCallback(async (userId) => {
+    if (!userId) return;
+    const requestId = postsRequestIdRef.current + 1;
+    postsRequestIdRef.current = requestId;
+    loadingMoreRef.current = false;
+
+    setPosts([]);
+    setNextCursor(null);
+    setHasMore(false);
+    setIsPostsLoading(true);
+    setPostsError('');
+    setIsLoadingMore(false);
+    setLoadMoreError('');
+    setLikeErrors({});
+    setCommentsByPost({});
+
+    try {
+      const data = await getUserPostsRequest(userId, { limit: DEFAULT_FEED_LIMIT });
+      if (postsRequestIdRef.current !== requestId) return;
+      setPosts(Array.isArray(data?.posts) ? data.posts : []);
+      setHasMore(Boolean(data?.pagination?.hasMore));
+      setNextCursor(data?.pagination?.nextCursor || null);
+    } catch (error) {
+      if (postsRequestIdRef.current !== requestId) return;
+      setPostsError(extractApiError(error, 'Could not load posts.').message);
+    } finally {
+      if (postsRequestIdRef.current === requestId) {
+        setIsPostsLoading(false);
+      }
+    }
+  }, []);
 
   const loadProfile = useCallback(async () => {
     if (!username) {
@@ -47,6 +131,7 @@ export default function Profile() {
       }
       setProfile(data.user);
       setStatus('ready');
+      loadUserPosts(data.user._id);
     } catch (error) {
       const parsed = extractApiError(error, 'Could not load profile.');
       setProfile(null);
@@ -57,11 +142,227 @@ export default function Profile() {
         setStatus('error');
       }
     }
-  }, [username]);
+  }, [username, loadUserPosts]);
 
   useEffect(() => {
     loadProfile();
   }, [loadProfile]);
+
+  const handleLoadMorePosts = async () => {
+    if (!profile?._id || !hasMore || !nextCursor || loadingMoreRef.current || isPostsLoading) {
+      return;
+    }
+    const requestId = postsRequestIdRef.current;
+    loadingMoreRef.current = true;
+    setIsLoadingMore(true);
+    setLoadMoreError('');
+
+    try {
+      const data = await getUserPostsRequest(profile._id, {
+        limit: DEFAULT_FEED_LIMIT,
+        cursor: nextCursor,
+      });
+      if (postsRequestIdRef.current !== requestId) return;
+      const incoming = Array.isArray(data?.posts) ? data.posts : [];
+      setPosts((prev) => mergeUniqueById(prev, incoming));
+      setHasMore(Boolean(data?.pagination?.hasMore));
+      setNextCursor(data?.pagination?.nextCursor || null);
+    } catch (error) {
+      if (postsRequestIdRef.current !== requestId) return;
+      setLoadMoreError(extractApiError(error, 'Could not load more posts. Please retry.').message);
+    } finally {
+      if (postsRequestIdRef.current === requestId) {
+        loadingMoreRef.current = false;
+        setIsLoadingMore(false);
+      }
+    }
+  };
+
+  const handleToggleLike = async (postId) => {
+    if (!postId || pendingLikeRef.current.has(postId)) return;
+    const target = postsRef.current.find((p) => p._id === postId);
+    if (!target) return;
+
+    const prevLike = {
+      isLiked: Boolean(target.isLiked),
+      likeCount: typeof target.likeCount === 'number' ? target.likeCount : 0,
+    };
+    const nextIsLiked = !prevLike.isLiked;
+    const nextCount = Math.max(0, prevLike.likeCount + (nextIsLiked ? 1 : -1));
+
+    pendingLikeRef.current.add(postId);
+    setPendingLikeIds(new Set(pendingLikeRef.current));
+    setLikeErrors((prev) => {
+      if (!prev[postId]) return prev;
+      const next = { ...prev };
+      delete next[postId];
+      return next;
+    });
+
+    setPosts((prev) =>
+      prev.map((p) => (p._id === postId ? { ...p, isLiked: nextIsLiked, likeCount: nextCount } : p))
+    );
+
+    try {
+      const data = nextIsLiked ? await likePostRequest(postId) : await unlikePostRequest(postId);
+      setPosts((prev) =>
+        prev.map((p) =>
+          p._id === postId
+            ? {
+                ...p,
+                isLiked: typeof data.isLiked === 'boolean' ? data.isLiked : nextIsLiked,
+                likeCount: typeof data.likeCount === 'number' ? data.likeCount : nextCount,
+              }
+            : p
+        )
+      );
+    } catch (error) {
+      setPosts((prev) =>
+        prev.map((p) => (p._id === postId ? { ...p, ...prevLike } : p))
+      );
+      setLikeErrors((prev) => ({
+        ...prev,
+        [postId]: extractApiError(error, 'Could not update like. Please try again.').message,
+      }));
+    } finally {
+      pendingLikeRef.current.delete(postId);
+      setPendingLikeIds(new Set(pendingLikeRef.current));
+    }
+  };
+
+  const fetchCommentsPage = async (postId, targetPage = 1) => {
+    if (fetchingCommentsRef.current.has(postId)) return;
+    fetchingCommentsRef.current.add(postId);
+    const isFirstPage = targetPage === 1;
+
+    setCommentsByPost((prev) => ({
+      ...prev,
+      [postId]: {
+        items: prev[postId]?.items || [],
+        hasLoaded: prev[postId]?.hasLoaded || false,
+        page: prev[postId]?.page || 1,
+        hasMore: prev[postId]?.hasMore || false,
+        isOpen: true,
+        isLoading: isFirstPage,
+        error: isFirstPage ? '' : prev[postId]?.error || '',
+        isLoadingMore: !isFirstPage,
+        loadMoreError: '',
+      },
+    }));
+
+    try {
+      const data = await getCommentsRequest(postId, { page: targetPage, limit: DEFAULT_COMMENTS_LIMIT });
+      const fetched = Array.isArray(data?.comments) ? data.comments : [];
+      setCommentsByPost((prev) => ({
+        ...prev,
+        [postId]: {
+          ...prev[postId],
+          items: isFirstPage ? fetched : mergeUniqueById(prev[postId]?.items || [], fetched),
+          hasLoaded: true,
+          page: targetPage,
+          hasMore: Boolean(data?.pagination?.hasMore),
+          isLoading: false,
+          error: '',
+          isLoadingMore: false,
+          loadMoreError: '',
+        },
+      }));
+    } catch (error) {
+      const msg = extractApiError(error, 'Could not load comments.').message;
+      setCommentsByPost((prev) => ({
+        ...prev,
+        [postId]: {
+          ...prev[postId],
+          isLoading: false,
+          error: isFirstPage ? msg : prev[postId]?.error || '',
+          isLoadingMore: false,
+          loadMoreError: !isFirstPage ? msg : '',
+        },
+      }));
+    } finally {
+      fetchingCommentsRef.current.delete(postId);
+    }
+  };
+
+  const handleToggleComments = (postId) => {
+    const existing = commentsRef.current[postId];
+    if (existing?.isOpen) {
+      setCommentsByPost((prev) => ({ ...prev, [postId]: { ...prev[postId], isOpen: false } }));
+      return;
+    }
+    if (existing?.hasLoaded) {
+      setCommentsByPost((prev) => ({ ...prev, [postId]: { ...prev[postId], isOpen: true } }));
+      return;
+    }
+    fetchCommentsPage(postId, 1);
+  };
+
+  const handleAddComment = async (postId, text) => {
+    try {
+      const data = await addCommentRequest(postId, { text });
+      if (!data?.comment?._id) return { ok: false, error: 'Comment could not be confirmed.' };
+      setCommentsByPost((prev) => ({
+        ...prev,
+        [postId]: {
+          ...(prev[postId] || { isOpen: true, hasLoaded: true, page: 1, hasMore: false, isLoading: false, error: '', isLoadingMore: false, loadMoreError: '', items: [] }),
+          items: mergeUniqueById(prev[postId]?.items || [], [data.comment]),
+          hasLoaded: true,
+        },
+      }));
+      setPosts((prev) =>
+        prev.map((p) =>
+          p._id === postId
+            ? { ...p, commentCount: typeof data.commentCount === 'number' ? data.commentCount : (p.commentCount || 0) + 1 }
+            : p
+        )
+      );
+      return { ok: true, comment: data.comment };
+    } catch (error) {
+      return { ok: false, error: extractApiError(error, 'Could not add comment.').message };
+    }
+  };
+
+  const handleDeleteComment = async (postId, commentId) => {
+    try {
+      const data = await deleteCommentRequest(postId, commentId);
+      setCommentsByPost((prev) => {
+        const current = prev[postId];
+        if (!current) return prev;
+        return { ...prev, [postId]: { ...current, items: current.items.filter((c) => c._id !== commentId) } };
+      });
+      setPosts((prev) =>
+        prev.map((p) =>
+          p._id === postId
+            ? { ...p, commentCount: typeof data.commentCount === 'number' ? data.commentCount : Math.max(0, (p.commentCount || 1) - 1) }
+            : p
+        )
+      );
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: extractApiError(error, 'Could not delete comment.').message };
+    }
+  };
+
+  const handleEditPost = async (postId, content) => {
+    try {
+      const data = await editPostRequest(postId, { content });
+      if (!data?.post?._id) return { ok: false, error: 'Post update could not be confirmed.' };
+      setPosts((prev) => prev.map((p) => (p._id === postId ? { ...p, ...data.post } : p)));
+      return { ok: true, post: data.post };
+    } catch (error) {
+      return { ok: false, error: extractApiError(error, 'Could not update post.').message };
+    }
+  };
+
+  const handleDeletePost = async (postId) => {
+    try {
+      await deletePostRequest(postId);
+      setPosts((prev) => prev.filter((p) => p._id !== postId));
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: extractApiError(error, 'Could not delete post.').message };
+    }
+  };
 
   if (status === 'loading') {
     return <LoadingScreen message="Loading profile..." />;
@@ -120,7 +421,6 @@ export default function Profile() {
         ? await unfollowUserRequest(profile._id)
         : await followUserRequest(profile._id);
 
-      // Update UI strictly after confirmed server response
       setProfile((prev) =>
         prev
           ? {
@@ -132,7 +432,6 @@ export default function Profile() {
           : prev
       );
 
-      // Keep authenticated user's own followingCount fresh
       refreshUser().catch(() => {});
     } catch (error) {
       const parsed = extractApiError(error, 'Could not update follow status. Please try again.');
@@ -234,14 +533,39 @@ export default function Profile() {
           </div>
         </section>
 
-        <section className={styles.card} aria-label="User posts">
+        <section aria-label="User posts">
           <h2 className={styles.sectionTitle}>Posts</h2>
-          <div className={styles.placeholderBox}>
-            <p className={styles.placeholderTitle}>No posts to display yet</p>
-            <p className={styles.placeholderText}>
-              Posts will appear here once posting and feed features are implemented.
-            </p>
-          </div>
+          <PostList
+            posts={posts}
+            currentUserId={currentUser?._id || ''}
+            isInitialLoading={isPostsLoading}
+            initialError={postsError}
+            onRetryInitial={() => loadUserPosts(profile._id)}
+            hasMore={hasMore}
+            isLoadingMore={isLoadingMore}
+            loadMoreError={loadMoreError}
+            onLoadMore={handleLoadMorePosts}
+            pendingLikeIds={pendingLikeIds}
+            likeErrors={likeErrors}
+            onToggleLike={handleToggleLike}
+            commentsByPost={commentsByPost}
+            onToggleComments={handleToggleComments}
+            onRetryComments={(id) => fetchCommentsPage(id, 1)}
+            onLoadMoreComments={(id) => {
+              const existing = commentsRef.current[id];
+              if (existing?.hasMore) fetchCommentsPage(id, (existing.page || 1) + 1);
+            }}
+            onAddComment={handleAddComment}
+            onDeleteComment={handleDeleteComment}
+            onEditPost={handleEditPost}
+            onDeletePost={handleDeletePost}
+            emptyTitle="No posts yet"
+            emptyMessage={
+              isOwnProfile
+                ? 'Share your first update from the Feed.'
+                : `@${profile.username} hasn't posted yet.`
+            }
+          />
         </section>
       </div>
 

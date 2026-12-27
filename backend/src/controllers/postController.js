@@ -6,9 +6,11 @@ import {
   getFeedPosts,
   getPostById,
   getPostComments,
+  getUserPosts,
   setPostLikeState,
   updatePostContent,
 } from '../services/postService.js';
+import { validateUserIdParam } from '../utils/followValidators.js';
 import {
   validateCommentIdParam,
   validateCommentsQuery,
@@ -56,6 +58,26 @@ export const listPosts = async (req, res, next) => {
       limit,
       sort,
       type,
+      cursor,
+      currentUserId: req.userId,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listUserPosts = async (req, res, next) => {
+  try {
+    const authorId = validateUserIdParam(req.params.userId);
+    const { limit, cursor } = validateFeedQuery(req.query);
+    const result = await getUserPosts({
+      authorId,
+      limit,
       cursor,
       currentUserId: req.userId,
     });
