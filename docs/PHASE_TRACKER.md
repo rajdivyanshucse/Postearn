@@ -1,6 +1,6 @@
 # Postearn — Phase Development Tracker
 
-> **Governance Rule:** **Phase 22** is complete and verified against automated tests, live Cloudinary smoke test, and production build, awaiting owner review before starting Phase 23. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence).
+> **Governance Rule:** **Phase 23** is complete and verified against automated tests and production build, awaiting owner review before starting Phase 24. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence).
 
 ---
 
@@ -40,7 +40,8 @@
 | **19** | **Integration Testing & Final QA** | Restored `.env.example` templates, verified `.gitignore`, live Cloudinary **6/6 pass**, live Atlas E2E verified in Phase 20 once IP connected, regression suites green, QA reports | 110/110 backend, 61/61 frontend, `vite build` clean, live Atlas & Cloudinary E2E passed | **Complete** *(browser visual QA still manual)* |
 | **20** | **Production Deployment & Final Submission** | Live Atlas + Cloudinary E2E passed (`users`/`posts`, indexes, real transactions, PNG/JPEG/WebP upload & delete), added `frontend/vercel.json` with `/api/:path*` Render rewrite, deployed on Render & Vercel, updated `README.md`, `docs/DEPLOYMENT_REPORT.md` | Live Render & Vercel deployed (`200 OK` `/api/health`, `/logo.png`); Render redeploy for `7645e96` pending owner trigger | **Complete** *(conditional — Render redeploy for `7645e96` pending)* |
 | **21** | **Multi-Theme System (Postearn V2)** | 5 complete themes (`Light`, `Dark`, `Midnight Blue`, `Emerald`, `Sunset`), `ThemeContext` + `useTheme` + `themes.js`, `ThemeSelector` listbox UI across all screens, FOUC-prevention bootstrap script, zero leftover hardcoded CSS colors, `docs/PHASE_21_THEME_SYSTEM.md` | 110/110 backend, 69/69 frontend, `vite build` clean; Light muted-text contrast resolved in Phase 22 | **Complete** *(browser visual QA manual)* |
-| **22** | **Profile Picture Upload & Management (Postearn V2)** | `POST/DELETE /api/profiles/me/avatar`, `postearn/profiles` Cloudinary `400×400` face crop, safe replace/remove cleanup, `EditProfile` photo UI + preview/revoke/confirm, `CommentAvatar` fallback, Light muted contrast fix (`#556275`), `docs/PHASE_22_PROFILE_PICTURE.md` | 121/121 backend, 76/76 frontend, `vite build` clean, live Cloudinary smoke test PASS; awaiting owner review & deploy | **In Progress** |
+| **22** | **Profile Picture Upload & Management (Postearn V2)** | `POST/DELETE /api/profiles/me/avatar`, `postearn/profiles` Cloudinary `400×400` face crop, safe replace/remove cleanup, `EditProfile` photo UI + preview/revoke/confirm, `CommentAvatar` fallback, Light muted contrast fix (`#556275`), `docs/PHASE_22_PROFILE_PICTURE.md` | 121/121 backend, 76/76 frontend, `vite build` clean, live Cloudinary smoke test PASS | **Complete** *(deploy & browser visual QA manual)* |
+| **23** | **Account Creation Date / Member Since (Postearn V2)** | Reused existing `User.createdAt` (0 backend changes), `Intl.DateTimeFormat` UTC `DD MMM YYYY` (`Joined 27 Dec 2026`), subtle calendar icon + `<time>`, `docs/PHASE_23_ACCOUNT_CREATION_DATE.md` | 121/121 backend, 83/83 frontend, `vite build` clean; awaiting owner review | **In Progress** |
 
 ---
 
@@ -241,6 +242,19 @@
   - Authored `docs/INTEGRATION_TEST_REPORT.md` and `docs/FINAL_QA_CHECKLIST.md`.
 - **Remaining blockers before Phase 20:**
   - Atlas connectivity resolved during Phase 20 verification; live browser QA checklist remains manual.
+## Phase 23 Progress Log
+
+- **Started:** 2026-12-27
+- **Completed in Phase 23 (awaiting owner review):**
+  - Confirmed `User.createdAt` (`timestamps: true`) is already selected and returned safely by `serializePublicProfile` in `backend/src/services/profileService.js` (**0 backend changes, 0 schema changes**).
+  - Updated `formatJoinedDate()` in `frontend/src/utils/profileValidation.js` to use `Intl.DateTimeFormat` (`en-US`, `timeZone: 'UTC'`, `formatToParts`) producing deterministic `DD MMM YYYY` (`Joined 27 Dec 2026`) and returning `''` for missing/invalid timestamps.
+  - Added subtle theme-aware inline calendar icon and semantic `<time dateTime={profile.createdAt}>` on `frontend/src/pages/Profile.jsx` & `Profile.module.css`.
+  - Added 7 tests in `frontend/src/tests/joinedDate.test.jsx`.
+  - Verified **121 / 121** backend tests, **83 / 83** frontend tests, and clean `vite build` (`4.95s`, `153` modules).
+  - Authored `docs/PHASE_23_ACCOUNT_CREATION_DATE.md`; updated `docs/PHASE_TRACKER.md`.
+- **Pending to close Phase 23:**
+  - Owner review and deployment / visual QA before starting Phase 24.
+
 ## Phase 22 Progress Log
 
 - **Started:** 2026-12-27

@@ -189,6 +189,16 @@
   margin: var(--space-3) 0 0;
   font-size: 13px;
   color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.joinedIcon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--color-text-muted);
 }
 
 .statsRow {

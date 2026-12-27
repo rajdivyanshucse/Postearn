@@ -42,6 +42,13 @@ export const getInitials = (name = '') => {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 };
 
+const JOINED_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
 export const formatJoinedDate = (isoDate) => {
   if (!isoDate) {
     return '';
@@ -50,5 +57,12 @@ export const formatJoinedDate = (isoDate) => {
   if (Number.isNaN(date.getTime())) {
     return '';
   }
-  return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  const parts = JOINED_DATE_FORMATTER.formatToParts(date);
+  const day = parts.find((part) => part.type === 'day')?.value;
+  const month = parts.find((part) => part.type === 'month')?.value;
+  const year = parts.find((part) => part.type === 'year')?.value;
+  if (!day || !month || !year) {
+    return '';
+  }
+  return `${day} ${month} ${year}`;
 };
