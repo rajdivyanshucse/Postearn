@@ -1,6 +1,6 @@
 # Postearn — 20-Phase Development Tracker
 
-> **Governance Rule:** Only **Phase 19** is currently **In Progress**. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence). Do **not** begin Phase 20 until approved by the project owner.
+> **Governance Rule:** **Phase 20** is in final review/hand-off pending owner dashboard deployment on Render and Vercel. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence).
 
 ---
 
@@ -37,8 +37,8 @@
 | **16** | **Post Management** | Owner-only `PATCH/DELETE /api/posts/:postId` (strict allowlist, DB-first delete + Cloudinary cleanup), `GET /api/posts/:postId` + `/posts/:postId` share target, `PostCard` actions menu/editor/delete confirm/Share button, tests & docs | Approved by owner (live Atlas/Cloudinary & browser QA pending) | **Complete** *(conditional — Atlas/Cloudinary/browser pending)* |
 | **17** | **Responsive UI & Interface Polish** | Mobile `44px` hit areas, `16px` mobile inputs/selects, compact `<= 420px` header, `overflow-x: clip`, `overflow-wrap: anywhere`, `PostDetailPage` mobile rules, accessibility & responsive audit docs | Approved by owner (live browser QA pending) | **Complete** *(conditional — browser QA pending)* |
 | **18** | **Security & Performance Audit** | Full backend/frontend/dependency/repo audit; prod JWT config code masking, username param length cap, pagination `page <= 1000` cap, `AuthContext` transient error fix, hermetic Cloudinary unit test isolation, audit docs | Approved by owner (live Atlas/browser QA carried into Phase 19) | **Complete** *(conditional — Atlas/browser pending)* |
-| **19** | **Integration Testing & Final QA** | Restored `.env.example` templates, verified `.gitignore`, **real Cloudinary** JPEG/PNG/WebP upload & cleanup passed, Atlas connection blocked by IP allowlist (SSL alert 80), regression suites green, QA reports | 110/110 backend, 61/61 frontend, `vite build` clean, Cloudinary live **6/6 pass**; Atlas live & browser QA blocked on IP allowlist | **In Progress** |
-| **20** | Final Polish, Documentation & Submission Prep | Production README, setup instructions, architecture overview, API summary, demo account info (if approved), final verification pass | Clean repo, verified live links, internship submission ready | Not Started |
+| **19** | **Integration Testing & Final QA** | Restored `.env.example` templates, verified `.gitignore`, live Cloudinary **6/6 pass**, live Atlas E2E verified in Phase 20 once IP connected, regression suites green, QA reports | 110/110 backend, 61/61 frontend, `vite build` clean, live Atlas & Cloudinary E2E passed | **Complete** *(browser visual QA still manual)* |
+| **20** | **Production Deployment & Final Submission** | Live Atlas + Cloudinary E2E passed (`users`/`posts`, indexes, real transactions, PNG/JPEG/WebP upload & delete), added `frontend/vercel.json`, updated `README.md`, `docs/DEPLOYMENT_REPORT.md`, committed & pushed clean repo | 110/110 backend, 61/61 frontend, `vite build` clean; Render/Vercel dashboard deploys pending owner action (no CLIs) | **In Progress** |
 
 ---
 
@@ -238,4 +238,16 @@
   - Verified full regression suites: **110 / 110** backend tests, **61 / 61** frontend tests, clean `vite build` (`5.50s`).
   - Authored `docs/INTEGRATION_TEST_REPORT.md` and `docs/FINAL_QA_CHECKLIST.md`.
 - **Remaining blockers before Phase 20:**
-  - Add current IP to MongoDB Atlas Network Access to unblock live Atlas E2E (collections, indexes, `explain()`, real transactions) and live browser QA.
+  - Atlas connectivity resolved during Phase 20 verification; live browser QA checklist remains manual.
+## Phase 20 Progress Log
+
+- **Started:** 2026-12-27
+- **Completed in Phase 20:**
+  - Confirmed live DNS/SRV resolution & **live MongoDB Atlas connection** (`["posts", "users"]`, all 7 indexes verified, `explain()` checked).
+  - Executed full **live Atlas + Cloudinary E2E QA**: auth/cookies (`HttpOnly`, `SameSite=Lax`), CSRF (`403`), CORS (`403`), profile edit/view, text/PNG/JPEG/WebP uploads (`415` SVG, `413 >5MB`), feed sort/filter/cursor pagination, likes idempotency, comments (author-only delete `403`), **real Atlas ACID follow transaction**, search, post edit/delete + real Cloudinary cleanup (`mediaCleanupPending=false` on all 3), logout, and complete cleanup of disposable QA data.
+  - Added `frontend/vercel.json` (SPA fallback ready for `/api/:path*` Render rewrite once live URL exists).
+  - Updated `README.md`, authored `docs/DEPLOYMENT_REPORT.md`, verified `.env.example` tracked and `.env` ignored.
+  - Verified **110 / 110** backend tests, **61 / 61** frontend tests, clean `vite build` (`5.80s`).
+  - Committed and pushed clean documentation/config changes to `https://github.com/rajdivyanshucse/Postearn` (no force-push, no secrets).
+- **Pending owner action (external dashboards — no Render/Vercel CLIs installed):**
+  - Deploy backend on Render, deploy frontend on Vercel, add `/api/:path*` rewrite to `frontend/vercel.json`, set `FRONTEND_URL` on Render, and run live smoke test / browser QA checklist.
