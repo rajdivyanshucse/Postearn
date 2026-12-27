@@ -245,7 +245,7 @@ describe('Backend Comments System (Phase 12 — Isolated HTTP Tests)', () => {
   });
 
   it('keeps strictly two Mongoose models (Post and User)', () => {
-    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Post', 'User']);
+    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Conversation', 'Message', 'Post', 'User']);
   });
 
   it('adds a trimmed comment, derives author from req.userId, returns safe fields and updated commentCount', async () => {

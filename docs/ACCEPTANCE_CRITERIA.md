@@ -83,3 +83,12 @@
 - Very long text (> `1000` chars post / > `500` chars comment / > `200` chars bio) rejected cleanly with clear feedback.
 - Cloudinary outage returns `502` without saving a broken image URL or leaving an empty orphan post.
 - Cross-tab / stale-session actions gracefully handle `401` or `404` when a post was deleted in another tab.
+
+---
+
+## 4. Postearn V2 Additions (Phases 21–25)
+- **Themes (Phase 21):** 5 complete themes (`light`, `dark`, `midnight`, `emerald`, `sunset`) persist in `localStorage['postearn_theme']`, survive refresh/logout/login, fall back to `light` on invalid/unavailable storage, and pass AA contrast (`>= 4.5:1`).
+- **Profile Picture (Phase 22):** `POST/DELETE /api/profiles/me/avatar` validate JPEG/PNG/WebP + magic bytes (`<= 5 MB`), crop to `400×400` in `postearn/profiles`, and perform safe upload → DB update → old-asset cleanup.
+- **Account Creation Date (Phase 23):** Profile page displays `Joined DD MMM YYYY` in deterministic UTC using existing `User.createdAt`, hiding cleanly on missing/invalid timestamps.
+- **Nested Comment Replies (Phase 24):** One-level embedded `replies` inside `Post.comments` with DB-side aggregation pagination (`default 5`, `max 20`), reply-author-only deletion, and parent comment cascade deletion.
+- **Direct Messaging (Phase 25):** Unique 1-to-1 `Conversation` (`participantKey`) and `Message` (`clientMessageId` idempotency, reverse cursor pagination, atomic unread counts), membership-gated (`403`), rate-limited (`30/min`), `5s` visibility-aware polling, mobile back navigation, and five-theme CSS Modules.

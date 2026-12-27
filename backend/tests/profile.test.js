@@ -174,7 +174,7 @@ describe('Backend Profile APIs (Isolated HTTP Tests)', () => {
   });
 
   it('keeps strictly two Mongoose models (User and Post)', () => {
-    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Post', 'User']);
+    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Conversation', 'Message', 'Post', 'User']);
   });
 
   it('fetches existing public profile with normalized username and excludes sensitive fields & raw arrays', async () => {

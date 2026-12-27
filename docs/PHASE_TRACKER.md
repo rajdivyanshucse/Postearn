@@ -1,6 +1,6 @@
 # Postearn — Phase Development Tracker
 
-> **Governance Rule:** **Phase 24** is complete and verified against automated tests and production build, awaiting owner review before starting Phase 25. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence).
+> **Governance Rule:** **Phase 25** (final planned phase) is complete and verified against automated tests, production build, dependency audits, and code scans, awaiting owner review before committing/pushing/deploying. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence).
 
 ---
 
@@ -42,7 +42,8 @@
 | **21** | **Multi-Theme System (Postearn V2)** | 5 complete themes (`Light`, `Dark`, `Midnight Blue`, `Emerald`, `Sunset`), `ThemeContext` + `useTheme` + `themes.js`, `ThemeSelector` listbox UI across all screens, FOUC-prevention bootstrap script, zero leftover hardcoded CSS colors, `docs/PHASE_21_THEME_SYSTEM.md` | 110/110 backend, 69/69 frontend, `vite build` clean; Light muted-text contrast resolved in Phase 22 | **Complete** *(browser visual QA manual)* |
 | **22** | **Profile Picture Upload & Management (Postearn V2)** | `POST/DELETE /api/profiles/me/avatar`, `postearn/profiles` Cloudinary `400×400` face crop, safe replace/remove cleanup, `EditProfile` photo UI + preview/revoke/confirm, `CommentAvatar` fallback, Light muted contrast fix (`#556275`), `docs/PHASE_22_PROFILE_PICTURE.md` | 121/121 backend, 76/76 frontend, `vite build` clean, live Cloudinary smoke test PASS | **Complete** *(deploy & browser visual QA manual)* |
 | **23** | **Account Creation Date / Member Since (Postearn V2)** | Reused existing `User.createdAt` (0 backend changes), `Intl.DateTimeFormat` UTC `DD MMM YYYY` (`Joined 27 Dec 2026`), subtle calendar icon + `<time>`, `docs/PHASE_23_ACCOUNT_CREATION_DATE.md` | 121/121 backend, 83/83 frontend, `vite build` clean | **Complete** *(deploy & browser visual QA manual)* |
-| **24** | **Nested Comment Replies (Postearn V2)** | One-level embedded `replies` on `Post.comments` (`replySchema`, 0 new collections), atomic `GET/POST/DELETE .../replies` (DB-side pagination default `5` / max `20`, reply-author-only delete, parent cascade delete), `CommentsSection` thread UI, `docs/PHASE_24_COMMENT_REPLIES.md` | 129/129 backend, 86/86 frontend, `vite build` clean; awaiting owner review & live Atlas verify | **In Progress** |
+| **24** | **Nested Comment Replies (Postearn V2)** | One-level embedded `replies` on `Post.comments` (`replySchema`, 0 new collections), atomic `GET/POST/DELETE .../replies` (DB-side pagination default `5` / max `20`, reply-author-only delete, parent cascade delete), `CommentsSection` thread UI, `docs/PHASE_24_COMMENT_REPLIES.md` | 129/129 backend, 86/86 frontend, `vite build` clean | **Complete** *(deploy & live Atlas `$sortArray` check manual)* |
+| **25** | **Direct Messaging & Chat System (Postearn V2)** | `Conversation` (`participantKey` unique) & `Message` (`clientMessageId`, cursor/unread indexes) models, 6 secured `/api/messages` routes (`messageLimiter`), `MessagesPage` + 5 modular chat components (`5s` visibility-aware polling), Profile `Message` button, `DIRECT_MESSAGING_IMPLEMENTATION.md`, `DIRECT_MESSAGING_API_TESTING.md` | 134/134 backend, 90/90 frontend, `vite build` clean, `0` prod audit vulns, `0` hardcoded CSS colors; awaiting owner review | **In Progress** |
 
 ---
 
@@ -243,6 +244,19 @@
   - Authored `docs/INTEGRATION_TEST_REPORT.md` and `docs/FINAL_QA_CHECKLIST.md`.
 - **Remaining blockers before Phase 20:**
   - Atlas connectivity resolved during Phase 20 verification; live browser QA checklist remains manual.
+## Phase 25 Progress Log
+
+- **Started:** 2026-12-27
+- **Completed in Phase 25 (awaiting owner review, commit/push & deploy):**
+  - Added `backend/src/models/Conversation.js` (`conversations`, unique `participantKey`, `{ participants: 1, lastMessageAt: -1 }`) and `backend/src/models/Message.js` (`messages`, `{ conversation: 1, createdAt: -1, _id: -1 }`, `{ conversation: 1, sender: 1, readBy: 1 }`, sparse unique `{ conversation: 1, sender: 1, clientMessageId: 1 }`). Zero changes to `User` or `Post`.
+  - Added `messageValidators.js`, `createMessageLimiter()` (`30/min`), `messageService.js` (single `$group` unread aggregation — zero N+1, atomic upsert, conditional `lastMessageAt` advance, idempotent `clientMessageId`, `$addToSet` read tracking), `messageController.js`, and `messageRoutes.js` mounted at `/api/messages`.
+  - Built `frontend/src/services/messageService.js`, `ConversationList`, `ConversationItem`, `ChatWindow`, `MessageBubble`, `MessageComposer`, and protected `/messages` `MessagesPage.jsx` (`5s` visibility-aware polling, stale-response sequence guard, chronological merge, mobile single-pane + `← Back`).
+  - Added `Message` button on other users' profiles (`Profile.jsx`) and `Messages` links in `FeedPage.jsx` and `SearchPage.jsx`.
+  - Verified **134 / 134** backend tests (`backend/tests/message.test.js`), **90 / 90** frontend tests (`frontend/src/tests/messages.test.jsx`), clean `vite build` (`7.14s`, `166` modules), **0 prod audit vulnerabilities** (backend & frontend), **0 hardcoded CSS colors**, **0 TS/Tailwind/Redux/Socket.IO packages**, `.env.example` intact, `.env` gitignored.
+  - Authored `docs/DIRECT_MESSAGING_IMPLEMENTATION.md` & `docs/DIRECT_MESSAGING_API_TESTING.md`; updated `API_REQUIREMENTS.md`, `ACCEPTANCE_CRITERIA.md`, `SCREEN_INVENTORY.md`, and `PHASE_TRACKER.md`.
+- **Pending to close Phase 25:**
+  - Owner review, commit/push, Render/Vercel deploy, live Atlas E2E check, and interactive browser visual QA across `360px`–`1440px`.
+
 ## Phase 24 Progress Log
 
 - **Started:** 2026-12-27

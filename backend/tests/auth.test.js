@@ -190,7 +190,7 @@ describe('Backend Authentication System (Unit & Isolated HTTP Tests)', () => {
   });
 
   it('keeps strictly two Mongoose models (User and Post)', () => {
-    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Post', 'User']);
+    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Conversation', 'Message', 'Post', 'User']);
   });
 
   it('registers a user, hashes password with bcrypt, sets HttpOnly cookie, and omits hash & JWT from JSON', async () => {

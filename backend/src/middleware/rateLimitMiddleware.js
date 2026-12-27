@@ -31,5 +31,21 @@ export const createLoginLimiter = (options = {}) =>
     },
   });
 
+export const createMessageLimiter = (options = {}) =>
+  rateLimit({
+    windowMs: options.windowMs ?? 60 * 1000, // 1 minute
+    max: options.max ?? 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      success: false,
+      error: {
+        code: 'RATE_LIMIT_EXCEEDED',
+        message: 'Too many messages sent. Please slow down and try again shortly.',
+      },
+    },
+  });
+
 export const registerLimiter = createRegisterLimiter();
 export const loginLimiter = createLoginLimiter();
+export const messageLimiter = createMessageLimiter();

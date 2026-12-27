@@ -570,3 +570,18 @@ Using explicit idempotent `POST` (like) and `DELETE` (unlike) endpoints prevents
   }
   ```
 - **Possible Errors:** `400 VALIDATION_ERROR` / `INVALID_PAGE` / `INVALID_LIMIT`, `401 AUTH_REQUIRED`, `500`.
+
+---
+
+## Phase 25 — Direct Messaging Endpoints
+
+All `/api/messages/*` endpoints require `requireAuth`. State-changing endpoints (`POST`, `PATCH`) also enforce `validateOrigin` and `verifyCsrfToken`. `POST .../messages` enforces `messageLimiter` (`30` req/min).
+
+| Method | Endpoint | Purpose |
+| :--- | :--- | :--- |
+| `GET` | `/api/messages/unread-count` | Total unread incoming messages across all caller conversations. |
+| `GET` | `/api/messages/conversations?limit=30` | List caller conversations sorted by `lastMessageAt` desc with per-conversation `unreadCount`. |
+| `POST` | `/api/messages/conversations` | Create or retrieve unique 1-to-1 conversation (`{ recipientId }`). Rejects self-messaging (`400 SELF_MESSAGE_NOT_ALLOWED`). |
+| `GET` | `/api/messages/conversations/:conversationId/messages?limit=20&cursor=...` | Cursor-paginated history returned chronologically (`oldest → newest`). Members only (`403 FORBIDDEN`). |
+| `POST` | `/api/messages/conversations/:conversationId/messages` | Send text message (`{ text, clientMessageId? }`, `1–2000` chars). Idempotent when `clientMessageId` is reused. Members only (`403`). |
+| `PATCH` | `/api/messages/conversations/:conversationId/read` | Atomically mark unread incoming messages as read. Members only (`403`). |

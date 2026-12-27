@@ -576,6 +576,9 @@ export default function FeedPage() {
             <Link to="/search" className={styles.profileLink}>
               Search
             </Link>
+            <Link to="/messages" className={styles.profileLink}>
+              Messages
+            </Link>
             {user?.username ? (
               <Link to={`/profile/${user.username}`} className={styles.profileLink}>
                 Profile

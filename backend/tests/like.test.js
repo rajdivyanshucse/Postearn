@@ -177,7 +177,7 @@ describe('Backend Like & Unlike System (Phase 11 — Isolated HTTP Tests)', () =
   });
 
   it('keeps strictly two Mongoose models (Post and User)', () => {
-    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Post', 'User']);
+    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Conversation', 'Message', 'Post', 'User']);
   });
 
   it('likes and unlikes a post using atomic $addToSet / $pull and hides raw likes array', async () => {

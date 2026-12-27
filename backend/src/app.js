@@ -10,6 +10,7 @@ import profileRoutes from './routes/profileRoutes.js';
 import postRoutes from './routes/postRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import searchRoutes from './routes/searchRoutes.js';
+import messageRoutes from './routes/messageRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 const app = express();
@@ -85,6 +86,9 @@ app.use('/api/posts', postRoutes);
 
 // Search routes (Phase 15)
 app.use('/api/search', searchRoutes);
+
+// Direct messaging routes (Phase 25)
+app.use('/api/messages', messageRoutes);
 
 // 404 & centralized error handlers
 app.use(notFoundHandler);

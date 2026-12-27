@@ -359,3 +359,23 @@
   - None.
 - **Responsive Behaviour:**
   - Centered minimal layout cleanly scaled across Desktop, Tablet, and Mobile.
+
+---
+
+### 14. Direct Messages (`/messages` — Phase 25)
+- **Purpose:** One-to-one direct messaging inbox and chat view between authenticated users.
+- **Main Components:**
+  - `ConversationList` & `ConversationItem` (avatar with fallback, display name, `@username`, last message preview, timestamp, unread count badge)
+  - `ChatWindow` (other user header with profile link, mobile `← Back` button, scrollable history, `Load older messages`)
+  - `MessageBubble` (right-aligned sent, left-aligned received, timestamp, read/sent indicator)
+  - `MessageComposer` (2000-char counter, Enter to send / Shift+Enter newline, duplicate-submit guard, draft preservation)
+- **User Interactions:**
+  - Start or reuse conversation via `Message` button on another user's profile; switch threads; send messages; load older history; auto-mark incoming messages read; 5-second visibility-aware polling.
+- **Required API Data:**
+  - `GET/POST /api/messages/conversations`
+  - `GET/POST /api/messages/conversations/:conversationId/messages`
+  - `PATCH /api/messages/conversations/:conversationId/read`
+  - `GET /api/messages/unread-count`
+- **Responsive Behaviour:**
+  - **Desktop / Tablet (`>= 768px`):** Side-by-side split view (conversation sidebar + chat window).
+  - **Mobile (`< 768px`):** Single-pane navigation (list OR chat window) with `← Back` button, `16px` input font-size, and `44px` minimum touch targets.

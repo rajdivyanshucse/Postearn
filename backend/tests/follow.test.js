@@ -281,7 +281,7 @@ describe('Backend Follow / Unfollow System (Phase 14 — Isolated HTTP Tests)', 
   });
 
   it('keeps strictly two Mongoose models (Post and User)', () => {
-    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Post', 'User']);
+    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Conversation', 'Message', 'Post', 'User']);
   });
 
   it('follows and unfollows using transaction path, updates both users, and keeps repeated calls idempotent', async () => {

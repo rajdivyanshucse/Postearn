@@ -290,7 +290,7 @@ describe('Backend Feed Filtering & Sorting (Phase 13 — Isolated HTTP Tests)', 
   });
 
   it('keeps strictly two Mongoose models (Post and User)', () => {
-    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Post', 'User']);
+    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Conversation', 'Message', 'Post', 'User']);
   });
 
   it('requires authentication for filtered and sorted feed requests', async () => {

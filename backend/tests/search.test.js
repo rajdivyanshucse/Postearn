@@ -211,7 +211,7 @@ describe('Backend Search & Discovery API (Phase 15 — Isolated HTTP Tests)', ()
   });
 
   it('keeps strictly two Mongoose models (Post and User)', () => {
-    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Post', 'User']);
+    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Conversation', 'Message', 'Post', 'User']);
   });
 
   it('requires authentication on both search endpoints', async () => {

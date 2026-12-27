@@ -505,6 +505,9 @@ export default function SearchPage() {
             <Link to="/" className={styles.navLink}>
               Feed
             </Link>
+            <Link to="/messages" className={styles.navLink}>
+              Messages
+            </Link>
             {currentUser?.username ? (
               <Link to={`/profile/${currentUser.username}`} className={styles.navLink}>
                 Profile

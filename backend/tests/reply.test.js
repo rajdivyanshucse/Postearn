@@ -295,7 +295,7 @@ describe('Backend Nested Comment Replies (Phase 24 — Isolated HTTP Tests)', ()
   });
 
   it('keeps strictly two Mongoose models (Post and User) and enforces one-level replySchema', () => {
-    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Post', 'User']);
+    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Conversation', 'Message', 'Post', 'User']);
     const commentPaths = Post.schema.path('comments').schema;
     assert.ok(commentPaths.path('replies'));
     assert.equal(commentPaths.path('replies').schema.path('replies'), undefined);

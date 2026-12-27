@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getProfileByUsername } from '../services/profileService.js';
 import { followUserRequest, unfollowUserRequest } from '../services/followService.js';
+import { createOrGetConversationRequest } from '../services/messageService.js';
 import {
   addCommentRequest,
   DEFAULT_COMMENTS_LIMIT,
@@ -38,6 +39,7 @@ const mergeUniqueById = (existing, incoming) => {
 export default function Profile() {
   const { username } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const { user: currentUser, refreshUser } = useAuth();
 
   const [profile, setProfile] = useState(null);
@@ -47,6 +49,7 @@ export default function Profile() {
 
   const [isFollowPending, setIsFollowPending] = useState(false);
   const [followError, setFollowError] = useState('');
+  const [isStartingMessage, setIsStartingMessage] = useState(false);
   const [activeListModal, setActiveListModal] = useState(null);
 
   const [posts, setPosts] = useState([]);
@@ -62,6 +65,7 @@ export default function Profile() {
   const [commentsByPost, setCommentsByPost] = useState({});
 
   const followPendingRef = useRef(false);
+  const messagePendingRef = useRef(false);
   const postsRequestIdRef = useRef(0);
   const loadingMoreRef = useRef(false);
   const pendingLikeRef = useRef(new Set());
@@ -443,6 +447,31 @@ export default function Profile() {
     }
   };
 
+  const handleStartMessage = async () => {
+    if (!profile?._id || isOwnProfile || messagePendingRef.current) {
+      return;
+    }
+
+    messagePendingRef.current = true;
+    setIsStartingMessage(true);
+    setFollowError('');
+
+    try {
+      const data = await createOrGetConversationRequest(profile._id);
+      const convId = data?.conversation?._id;
+      if (convId) {
+        navigate(`/messages?conversation=${encodeURIComponent(convId)}`);
+      } else {
+        setFollowError('Could not open conversation. Please try again.');
+      }
+    } catch (error) {
+      setFollowError(extractApiError(error, 'Could not start conversation. Please try again.').message);
+    } finally {
+      messagePendingRef.current = false;
+      setIsStartingMessage(false);
+    }
+  };
+
   return (
     <main className={styles.page}>
       <div className={styles.container}>
@@ -479,22 +508,33 @@ export default function Profile() {
                 Edit Profile
               </Link>
             ) : (
-              <button
-                type="button"
-                className={`${styles.followButton} ${isFollowing ? styles.followingButton : ''}`}
-                onClick={handleToggleFollow}
-                disabled={isFollowPending}
-                aria-busy={isFollowPending}
-                aria-pressed={isFollowing}
-              >
-                {isFollowPending
-                  ? isFollowing
-                    ? 'Unfollowing...'
-                    : 'Following...'
-                  : isFollowing
-                    ? 'Following'
-                    : 'Follow'}
-              </button>
+              <div className={styles.profileActions}>
+                <button
+                  type="button"
+                  className={styles.messageButton}
+                  onClick={handleStartMessage}
+                  disabled={isStartingMessage}
+                  aria-busy={isStartingMessage}
+                >
+                  {isStartingMessage ? 'Opening...' : 'Message'}
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.followButton} ${isFollowing ? styles.followingButton : ''}`}
+                  onClick={handleToggleFollow}
+                  disabled={isFollowPending}
+                  aria-busy={isFollowPending}
+                  aria-pressed={isFollowing}
+                >
+                  {isFollowPending
+                    ? isFollowing
+                      ? 'Unfollowing...'
+                      : 'Following...'
+                    : isFollowing
+                      ? 'Following'
+                      : 'Follow'}
+                </button>
+              </div>
             )}
           </div>
 

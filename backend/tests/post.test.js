@@ -197,7 +197,7 @@ describe('Backend Post Creation & Image Upload API (Phase 9 — Isolated HTTP Te
   });
 
   it('keeps strictly two Mongoose models (Post and User)', () => {
-    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Post', 'User']);
+    assert.deepEqual(Object.keys(mongoose.models).sort(), ['Conversation', 'Message', 'Post', 'User']);
   });
 
   it('fails safely with 503 CLOUDINARY_NOT_CONFIGURED when Cloudinary env vars are missing', async () => {
