@@ -42,12 +42,25 @@ const computeLikeMeta = (likes, currentUserId) => {
   };
 };
 
-const serializeComment = (comment) => ({
-  _id: comment._id.toString(),
-  text: comment.text,
-  author: serializeAuthor(comment.author),
-  createdAt: comment.createdAt,
+const serializeReply = (reply) => ({
+  _id: reply._id.toString(),
+  text: reply.text,
+  author: serializeAuthor(reply.author),
+  createdAt: reply.createdAt,
+  updatedAt: reply.updatedAt || reply.createdAt,
 });
+
+const serializeComment = (comment) => {
+  const replies = Array.isArray(comment.replies) ? comment.replies : [];
+  return {
+    _id: comment._id.toString(),
+    text: comment.text,
+    author: serializeAuthor(comment.author),
+    replyCount: replies.length,
+    hasMoreReplies: replies.length > 0,
+    createdAt: comment.createdAt,
+  };
+};
 
 export const serializeFeedPost = (post, currentUserId) => {
   const likeMeta =
@@ -410,10 +423,206 @@ export const addPostComment = async ({ postId, authorId, author, text }) => {
       _id: commentId.toString(),
       text,
       author: serializeAuthor(author),
+      replyCount: 0,
+      hasMoreReplies: false,
       createdAt: now,
     },
     commentCount: Array.isArray(updatedPost.comments) ? updatedPost.comments.length : 1,
   };
+};
+
+export const getCommentReplies = async ({ postId, commentId, page, limit }) => {
+  const skip = (page - 1) * limit;
+  const postObjectId = new mongoose.Types.ObjectId(String(postId));
+  const commentObjectId = new mongoose.Types.ObjectId(String(commentId));
+
+  // Database-side pagination with deterministic (createdAt, _id) ordering and $ifNull compatibility
+  const results = await Post.aggregate([
+    { $match: { _id: postObjectId } },
+    {
+      $project: {
+        matchedComment: {
+          $first: {
+            $filter: {
+              input: { $ifNull: ['$comments', []] },
+              as: 'c',
+              cond: { $eq: ['$$c._id', commentObjectId] },
+            },
+          },
+        },
+      },
+    },
+    {
+      $project: {
+        commentExists: { $cond: [{ $ifNull: ['$matchedComment._id', false] }, true, false] },
+        repliesRaw: { $ifNull: ['$matchedComment.replies', []] },
+      },
+    },
+    {
+      $project: {
+        commentExists: 1,
+        replyCount: { $size: '$repliesRaw' },
+        sortedReplies: {
+          $sortArray: {
+            input: '$repliesRaw',
+            sortBy: { createdAt: 1, _id: 1 },
+          },
+        },
+      },
+    },
+    {
+      $project: {
+        commentExists: 1,
+        replyCount: 1,
+        replies: { $slice: ['$sortedReplies', skip, limit + 1] },
+      },
+    },
+  ]);
+
+  if (!Array.isArray(results) || results.length === 0) {
+    throw new AppError('Post not found.', 404, 'POST_NOT_FOUND');
+  }
+
+  const row = results[0];
+  if (!row.commentExists) {
+    throw new AppError('Comment not found.', 404, 'COMMENT_NOT_FOUND');
+  }
+
+  const slice = Array.isArray(row.replies) ? row.replies : [];
+  const hasMore = slice.length > limit;
+  const pageReplies = hasMore ? slice.slice(0, limit) : slice;
+
+  if (pageReplies.length > 0) {
+    await User.populate(pageReplies, {
+      path: 'author',
+      select: 'name username profileImage.url',
+    });
+  }
+
+  return {
+    postId: postObjectId.toString(),
+    commentId: commentObjectId.toString(),
+    replies: pageReplies.map(serializeReply),
+    replyCount: typeof row.replyCount === 'number' ? row.replyCount : pageReplies.length,
+    pagination: {
+      page,
+      limit,
+      hasMore,
+    },
+  };
+};
+
+export const addCommentReply = async ({ postId, commentId, authorId, author, text }) => {
+  const replyId = new mongoose.Types.ObjectId();
+  const now = new Date();
+  const userObjectId = new mongoose.Types.ObjectId(String(authorId));
+  const commentObjectId = new mongoose.Types.ObjectId(String(commentId));
+
+  const newReply = {
+    _id: replyId,
+    author: userObjectId,
+    text,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  // Atomic positional $push prevents read-modify-save races
+  const updatedPost = await Post.findOneAndUpdate(
+    { _id: postId, 'comments._id': commentObjectId },
+    { $push: { 'comments.$.replies': newReply } },
+    {
+      returnDocument: 'after',
+      projection: { _id: 1, comments: { $elemMatch: { _id: commentObjectId } } },
+    }
+  ).lean();
+
+  if (!updatedPost) {
+    const existingPost = await Post.findById(postId).select('_id').lean();
+    if (!existingPost) {
+      throw new AppError('Post not found.', 404, 'POST_NOT_FOUND');
+    }
+    throw new AppError('Comment not found.', 404, 'COMMENT_NOT_FOUND');
+  }
+
+  const parentComment = Array.isArray(updatedPost.comments) ? updatedPost.comments[0] : null;
+  const replyCount = Array.isArray(parentComment?.replies) ? parentComment.replies.length : 1;
+
+  return {
+    postId: updatedPost._id.toString(),
+    commentId: commentObjectId.toString(),
+    reply: {
+      _id: replyId.toString(),
+      text,
+      author: serializeAuthor(author),
+      createdAt: now,
+      updatedAt: now,
+    },
+    replyCount,
+  };
+};
+
+export const deleteCommentReply = async ({ postId, commentId, replyId, userId }) => {
+  const userObjectId = new mongoose.Types.ObjectId(String(userId));
+  const commentObjectId = new mongoose.Types.ObjectId(String(commentId));
+  const replyObjectId = new mongoose.Types.ObjectId(String(replyId));
+
+  // Atomic conditional pull: succeeds ONLY if post, comment, and reply exist AND reply belongs to userId
+  const updatedPost = await Post.findOneAndUpdate(
+    {
+      _id: postId,
+      comments: {
+        $elemMatch: {
+          _id: commentObjectId,
+          replies: { $elemMatch: { _id: replyObjectId, author: userObjectId } },
+        },
+      },
+    },
+    {
+      $pull: {
+        'comments.$.replies': { _id: replyObjectId, author: userObjectId },
+      },
+    },
+    {
+      returnDocument: 'after',
+      projection: { _id: 1, comments: { $elemMatch: { _id: commentObjectId } } },
+    }
+  ).lean();
+
+  if (updatedPost) {
+    const parentComment = Array.isArray(updatedPost.comments) ? updatedPost.comments[0] : null;
+    return {
+      postId: updatedPost._id.toString(),
+      commentId: commentObjectId.toString(),
+      replyId: replyObjectId.toString(),
+      replyCount: Array.isArray(parentComment?.replies) ? parentComment.replies.length : 0,
+    };
+  }
+
+  // Distinguish 404 POST_NOT_FOUND vs COMMENT_NOT_FOUND vs REPLY_NOT_FOUND vs 403 FORBIDDEN
+  const existingPost = await Post.findById(postId)
+    .select('_id comments._id comments.replies._id comments.replies.author')
+    .lean();
+
+  if (!existingPost) {
+    throw new AppError('Post not found.', 404, 'POST_NOT_FOUND');
+  }
+
+  const targetComment = Array.isArray(existingPost.comments)
+    ? existingPost.comments.find((c) => c._id.toString() === commentObjectId.toString())
+    : null;
+
+  if (!targetComment) {
+    throw new AppError('Comment not found.', 404, 'COMMENT_NOT_FOUND');
+  }
+
+  const replies = Array.isArray(targetComment.replies) ? targetComment.replies : [];
+  const targetReply = replies.find((r) => r._id.toString() === replyObjectId.toString());
+
+  if (!targetReply) {
+    throw new AppError('Reply not found.', 404, 'REPLY_NOT_FOUND');
+  }
+
+  throw new AppError('You are not authorized to delete this reply.', 403, 'FORBIDDEN');
 };
 
 export const deletePostComment = async ({ postId, commentId, userId }) => {

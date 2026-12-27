@@ -13,9 +13,13 @@ const ALLOWED_FEED_SORT_SET = new Set(ALLOWED_FEED_SORTS);
 const ALLOWED_FEED_TYPE_SET = new Set(ALLOWED_FEED_TYPES);
 export const DEFAULT_COMMENTS_LIMIT = 10;
 export const MAX_COMMENTS_LIMIT = 20;
+export const DEFAULT_REPLIES_LIMIT = 5;
+export const MAX_REPLIES_LIMIT = 20;
+export const MAX_REPLY_LENGTH = 500;
 export const ALLOWED_CREATE_POST_FIELDS = Object.freeze(['content']);
 const ALLOWED_FIELD_SET = new Set(ALLOWED_CREATE_POST_FIELDS);
 const ALLOWED_COMMENT_FIELD_SET = new Set(['text']);
+const ALLOWED_REPLY_FIELD_SET = new Set(['text']);
 const MAX_CURSOR_LENGTH = 256;
 
 export const encodeFeedCursor = (createdAt, id, { sort = DEFAULT_FEED_SORT, likeCount } = {}) => {
@@ -151,6 +155,89 @@ export const validateCommentIdParam = (rawCommentId) => {
     throw new AppError('Invalid comment ID format.', 400, 'INVALID_ID');
   }
   return new mongoose.Types.ObjectId(rawCommentId);
+};
+
+export const validateReplyIdParam = (rawReplyId) => {
+  if (typeof rawReplyId !== 'string' || !mongoose.Types.ObjectId.isValid(rawReplyId)) {
+    throw new AppError('Invalid reply ID format.', 400, 'INVALID_ID');
+  }
+  return new mongoose.Types.ObjectId(rawReplyId);
+};
+
+export const validateCreateReplyInput = (body) => {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw new AppError('Reply payload must be a JSON object.', 400, 'VALIDATION_ERROR');
+  }
+
+  const unsupportedKeys = Object.keys(body).filter((key) => !ALLOWED_REPLY_FIELD_SET.has(key));
+  if (unsupportedKeys.length > 0) {
+    throw new AppError(
+      `Unsupported or protected reply field(s): ${unsupportedKeys.join(', ')}.`,
+      400,
+      'UNSUPPORTED_REPLY_FIELD',
+      unsupportedKeys.map((field) => ({
+        field,
+        message: `Field "${field}" cannot be provided when creating a reply.`,
+      }))
+    );
+  }
+
+  if (!Object.hasOwn(body, 'text') || typeof body.text !== 'string') {
+    throw new AppError('Reply text must be a non-empty string.', 400, 'VALIDATION_ERROR', [
+      { field: 'text', message: 'Reply text must be a non-empty string.' },
+    ]);
+  }
+
+  const text = body.text.trim();
+  if (text.length === 0) {
+    throw new AppError('Reply text cannot be empty.', 400, 'VALIDATION_ERROR', [
+      { field: 'text', message: 'Reply text cannot be empty.' },
+    ]);
+  }
+
+  if (text.length > MAX_REPLY_LENGTH) {
+    throw new AppError(
+      `Reply text must be at most ${MAX_REPLY_LENGTH} characters long.`,
+      400,
+      'VALIDATION_ERROR',
+      [{ field: 'text', message: `Reply text must be at most ${MAX_REPLY_LENGTH} characters long.` }]
+    );
+  }
+
+  return { text };
+};
+
+const MAX_REPLIES_PAGE = 1000;
+
+export const validateRepliesQuery = (query = {}) => {
+  let page = 1;
+  if (query.page !== undefined && query.page !== '') {
+    const rawPage = String(query.page);
+    if (
+      !/^\d+$/.test(rawPage) ||
+      Number(rawPage) < 1 ||
+      !Number.isSafeInteger(Number(rawPage)) ||
+      Number(rawPage) > MAX_REPLIES_PAGE
+    ) {
+      throw new AppError(
+        `Query parameter "page" must be an integer between 1 and ${MAX_REPLIES_PAGE}.`,
+        400,
+        'INVALID_PAGE'
+      );
+    }
+    page = Number(rawPage);
+  }
+
+  let limit = DEFAULT_REPLIES_LIMIT;
+  if (query.limit !== undefined && query.limit !== '') {
+    const rawLimit = String(query.limit);
+    if (!/^\d+$/.test(rawLimit) || Number(rawLimit) < 1 || !Number.isSafeInteger(Number(rawLimit))) {
+      throw new AppError('Query parameter "limit" must be a positive integer.', 400, 'INVALID_LIMIT');
+    }
+    limit = Math.min(Number(rawLimit), MAX_REPLIES_LIMIT);
+  }
+
+  return { page, limit };
 };
 
 export const validateCreateCommentInput = (body) => {

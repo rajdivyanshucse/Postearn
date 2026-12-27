@@ -1,8 +1,11 @@
 import {
+  addCommentReply,
   addPostComment,
   createPostRecord,
+  deleteCommentReply,
   deletePostComment,
   deletePostRecord,
+  getCommentReplies,
   getFeedPosts,
   getPostById,
   getPostComments,
@@ -16,9 +19,12 @@ import {
   validateCommentsQuery,
   validateCreateCommentInput,
   validateCreatePostInput,
+  validateCreateReplyInput,
   validateEditPostInput,
   validateFeedQuery,
   validatePostIdParam,
+  validateRepliesQuery,
+  validateReplyIdParam,
 } from '../utils/postValidators.js';
 
 export const createPostHandler = (deps = {}) => async (req, res, next) => {
@@ -180,6 +186,69 @@ export const removeComment = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: 'Comment deleted successfully.',
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listReplies = async (req, res, next) => {
+  try {
+    const postId = validatePostIdParam(req.params.postId);
+    const commentId = validateCommentIdParam(req.params.commentId);
+    const { page, limit } = validateRepliesQuery(req.query);
+    const result = await getCommentReplies({ postId, commentId, page, limit });
+
+    res.status(200).json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const addReply = async (req, res, next) => {
+  try {
+    const postId = validatePostIdParam(req.params.postId);
+    const commentId = validateCommentIdParam(req.params.commentId);
+    const { text } = validateCreateReplyInput(req.body);
+    // Reply author identity derived exclusively from authenticated req.userId
+    const result = await addCommentReply({
+      postId,
+      commentId,
+      authorId: req.userId,
+      author: req.user,
+      text,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Reply added successfully.',
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const removeReply = async (req, res, next) => {
+  try {
+    const postId = validatePostIdParam(req.params.postId);
+    const commentId = validateCommentIdParam(req.params.commentId);
+    const replyId = validateReplyIdParam(req.params.replyId);
+    // Acting user derived exclusively from authenticated req.userId
+    const result = await deleteCommentReply({
+      postId,
+      commentId,
+      replyId,
+      userId: req.userId,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Reply deleted successfully.',
       data: result,
     });
   } catch (error) {

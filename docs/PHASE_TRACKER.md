@@ -1,6 +1,6 @@
 # Postearn — Phase Development Tracker
 
-> **Governance Rule:** **Phase 23** is complete and verified against automated tests and production build, awaiting owner review before starting Phase 24. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence).
+> **Governance Rule:** **Phase 24** is complete and verified against automated tests and production build, awaiting owner review before starting Phase 25. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence).
 
 ---
 
@@ -41,7 +41,8 @@
 | **20** | **Production Deployment & Final Submission** | Live Atlas + Cloudinary E2E passed (`users`/`posts`, indexes, real transactions, PNG/JPEG/WebP upload & delete), added `frontend/vercel.json` with `/api/:path*` Render rewrite, deployed on Render & Vercel, updated `README.md`, `docs/DEPLOYMENT_REPORT.md` | Live Render & Vercel deployed (`200 OK` `/api/health`, `/logo.png`); Render redeploy for `7645e96` pending owner trigger | **Complete** *(conditional — Render redeploy for `7645e96` pending)* |
 | **21** | **Multi-Theme System (Postearn V2)** | 5 complete themes (`Light`, `Dark`, `Midnight Blue`, `Emerald`, `Sunset`), `ThemeContext` + `useTheme` + `themes.js`, `ThemeSelector` listbox UI across all screens, FOUC-prevention bootstrap script, zero leftover hardcoded CSS colors, `docs/PHASE_21_THEME_SYSTEM.md` | 110/110 backend, 69/69 frontend, `vite build` clean; Light muted-text contrast resolved in Phase 22 | **Complete** *(browser visual QA manual)* |
 | **22** | **Profile Picture Upload & Management (Postearn V2)** | `POST/DELETE /api/profiles/me/avatar`, `postearn/profiles` Cloudinary `400×400` face crop, safe replace/remove cleanup, `EditProfile` photo UI + preview/revoke/confirm, `CommentAvatar` fallback, Light muted contrast fix (`#556275`), `docs/PHASE_22_PROFILE_PICTURE.md` | 121/121 backend, 76/76 frontend, `vite build` clean, live Cloudinary smoke test PASS | **Complete** *(deploy & browser visual QA manual)* |
-| **23** | **Account Creation Date / Member Since (Postearn V2)** | Reused existing `User.createdAt` (0 backend changes), `Intl.DateTimeFormat` UTC `DD MMM YYYY` (`Joined 27 Dec 2026`), subtle calendar icon + `<time>`, `docs/PHASE_23_ACCOUNT_CREATION_DATE.md` | 121/121 backend, 83/83 frontend, `vite build` clean; awaiting owner review | **In Progress** |
+| **23** | **Account Creation Date / Member Since (Postearn V2)** | Reused existing `User.createdAt` (0 backend changes), `Intl.DateTimeFormat` UTC `DD MMM YYYY` (`Joined 27 Dec 2026`), subtle calendar icon + `<time>`, `docs/PHASE_23_ACCOUNT_CREATION_DATE.md` | 121/121 backend, 83/83 frontend, `vite build` clean | **Complete** *(deploy & browser visual QA manual)* |
+| **24** | **Nested Comment Replies (Postearn V2)** | One-level embedded `replies` on `Post.comments` (`replySchema`, 0 new collections), atomic `GET/POST/DELETE .../replies` (DB-side pagination default `5` / max `20`, reply-author-only delete, parent cascade delete), `CommentsSection` thread UI, `docs/PHASE_24_COMMENT_REPLIES.md` | 129/129 backend, 86/86 frontend, `vite build` clean; awaiting owner review & live Atlas verify | **In Progress** |
 
 ---
 
@@ -242,6 +243,20 @@
   - Authored `docs/INTEGRATION_TEST_REPORT.md` and `docs/FINAL_QA_CHECKLIST.md`.
 - **Remaining blockers before Phase 20:**
   - Atlas connectivity resolved during Phase 20 verification; live browser QA checklist remains manual.
+## Phase 24 Progress Log
+
+- **Started:** 2026-12-27
+- **Completed in Phase 24 (awaiting owner review, deploy & live Atlas check):**
+  - Added one-level `replySchema` (`author`, `text` 1–500 chars, timestamps) embedded as `replies` inside `commentSchema` in `backend/src/models/Post.js` (**0 new models, 0 new collections**, backward compatible with legacy comments missing `replies`).
+  - Added `validateReplyIdParam`, `validateCreateReplyInput`, `validateRepliesQuery` (`default 5`, `max 20`) in `backend/src/utils/postValidators.js`.
+  - Added `getCommentReplies` (DB-side aggregation with `$ifNull`, `$size`, `$sortArray`, `$slice`), `addCommentReply` (atomic `$push`), `deleteCommentReply` (atomic conditional `$pull`, reply-author-only `403`), and `replyCount`/`hasMoreReplies` on `serializeComment` in `backend/src/services/postService.js`.
+  - Registered `GET/POST /api/posts/:postId/comments/:commentId/replies` and `DELETE /api/posts/:postId/comments/:commentId/replies/:replyId` in `backend/src/routes/postRoutes.js`.
+  - Extended `frontend/src/services/postService.js`, `CommentsSection.jsx`, and `CommentsSection.module.css` with inline reply composer, expand/collapse threads, vertical guide indentation, `CommentAvatar` reuse, `Load more replies`, author-only delete confirmation, stale-request guards, and mobile `44px` hit areas.
+  - Verified **129 / 129** backend tests (`backend/tests/reply.test.js`), **86 / 86** frontend tests (`frontend/src/tests/reply.test.jsx`), clean `vite build` (`5.32s`, `153` modules), and **0 hardcoded CSS colors** outside `tokens.css`.
+  - Authored `docs/PHASE_24_COMMENT_REPLIES.md`; updated `docs/PHASE_TRACKER.md`.
+- **Pending to close Phase 24:**
+  - Owner review, deploy, live Atlas `$sortArray` check, and visual QA across `360px`–`1440px` before starting Phase 25.
+
 ## Phase 23 Progress Log
 
 - **Started:** 2026-12-27

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   addComment,
+  addReply,
   createPostHandler,
   deletePostHandler,
   editPost,
@@ -8,7 +9,9 @@ import {
   likePost,
   listComments,
   listPosts,
+  listReplies,
   removeComment,
+  removeReply,
   unlikePost,
 } from '../controllers/postController.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
@@ -49,6 +52,23 @@ export const createPostRouter = (deps = {}) => {
     verifyCsrfToken,
     requireAuth,
     removeComment
+  );
+
+  // Phase 24: Embedded one-level comment replies endpoints
+  router.get('/:postId/comments/:commentId/replies', requireAuth, listReplies);
+  router.post(
+    '/:postId/comments/:commentId/replies',
+    validateOrigin,
+    verifyCsrfToken,
+    requireAuth,
+    addReply
+  );
+  router.delete(
+    '/:postId/comments/:commentId/replies/:replyId',
+    validateOrigin,
+    verifyCsrfToken,
+    requireAuth,
+    removeReply
   );
 
   return router;

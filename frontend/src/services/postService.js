@@ -4,6 +4,7 @@ export const DEFAULT_FEED_LIMIT = 10;
 export const DEFAULT_FEED_SORT = 'newest';
 export const DEFAULT_FEED_TYPE = 'all';
 export const DEFAULT_COMMENTS_LIMIT = 10;
+export const DEFAULT_REPLIES_LIMIT = 5;
 
 export const createPostRequest = async ({ content = '', image = null }) => {
   const trimmedContent = typeof content === 'string' ? content.trim() : '';
@@ -75,6 +76,39 @@ export const addCommentRequest = async (postId, { text }) => {
 export const deleteCommentRequest = async (postId, commentId) => {
   const response = await api.delete(
     `/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}`
+  );
+  return response?.data?.data || {};
+};
+
+export const getCommentRepliesRequest = async (
+  postId,
+  commentId,
+  { page = 1, limit = DEFAULT_REPLIES_LIMIT } = {}
+) => {
+  const response = await api.get(
+    `/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}/replies`,
+    { params: { page, limit } }
+  );
+  return (
+    response?.data?.data || {
+      replies: [],
+      replyCount: 0,
+      pagination: { page, limit, hasMore: false },
+    }
+  );
+};
+
+export const addCommentReplyRequest = async (postId, commentId, { text }) => {
+  const response = await api.post(
+    `/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}/replies`,
+    { text: text.trim() }
+  );
+  return response?.data?.data || {};
+};
+
+export const deleteCommentReplyRequest = async (postId, commentId, replyId) => {
+  const response = await api.delete(
+    `/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}/replies/${encodeURIComponent(replyId)}`
   );
   return response?.data?.data || {};
 };

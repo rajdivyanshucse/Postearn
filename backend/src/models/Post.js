@@ -26,6 +26,27 @@ const postImageSchema = new Schema(
   { _id: false }
 );
 
+const replySchema = new Schema(
+  {
+    author: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Reply author is required.'],
+    },
+    text: {
+      type: String,
+      required: [true, 'Reply text is required.'],
+      trim: true,
+      minlength: [1, 'Reply text cannot be empty.'],
+      maxlength: [500, 'Reply text must be at most 500 characters long.'],
+    },
+  },
+  {
+    _id: true,
+    timestamps: true,
+  }
+);
+
 const commentSchema = new Schema(
   {
     author: {
@@ -39,6 +60,10 @@ const commentSchema = new Schema(
       trim: true,
       minlength: [1, 'Comment text cannot be empty.'],
       maxlength: [500, 'Comment text must be at most 500 characters long.'],
+    },
+    replies: {
+      type: [replySchema],
+      default: [],
     },
   },
   {
