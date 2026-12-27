@@ -107,9 +107,9 @@ Run through [FINAL_QA_CHECKLIST.md](./FINAL_QA_CHECKLIST.md) against the live Ve
 
 ## 4. Internship Assignment Submission Summary
 
-- **Frontend URL (Vercel):** *(Pending owner deployment via Step B above)*
-- **Backend URL (Render):** *(Pending owner deployment via Step A above)*
-- **Backend Health Check URL:** `https://<your-render-service>.onrender.com/api/health` *(pending deploy)*
+- **Frontend URL (Vercel):** https://frontend-sepia-alpha-u8lqhijj9w.vercel.app
+- **Backend URL (Render):** https://postearn.onrender.com
+- **Backend Health Check URL:** https://postearn.onrender.com/api/health *(verified live `200 OK`, `"database": "connected"`)*
 - **Public GitHub Repository:** https://github.com/rajdivyanshucse/Postearn
 - **MongoDB Atlas Reference:** Cluster replica set `atlas-oqsvnd-shard-0` (`povb00k.mongodb.net`), collections `users` and `posts` *(no credentials or URI included)*
 - **Tech Stack:** React 19 + Vite 6 (JS/JSX), React Router 7, Axios, CSS Modules + global CSS tokens, Node.js + Express 5, MongoDB Atlas + Mongoose 9, JWT (`HttpOnly` cookies) + `bcrypt` + double-submit CSRF, Cloudinary (`multer`)

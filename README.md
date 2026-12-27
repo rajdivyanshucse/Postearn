@@ -4,8 +4,9 @@ Postearn is a full-stack social posting web application inspired by the Social P
 
 - **Public GitHub Repository:** https://github.com/rajdivyanshucse/Postearn
 - **Database:** MongoDB Atlas (cluster `atlas-oqsvnd-shard-0`, strictly **2** collections: `users` and `posts`; *no credentials published*)
-- **Live Frontend URL (Vercel):** *Pending owner dashboard deployment — see [Deployment Report](docs/DEPLOYMENT_REPORT.md)*
-- **Live Backend URL / Health Check (Render):** *Pending owner dashboard deployment — health endpoint: `GET /api/health`*
+- **Live Frontend URL (Vercel):** https://frontend-sepia-alpha-u8lqhijj9w.vercel.app
+- **Live Backend URL (Render):** https://postearn.onrender.com
+- **Backend Health Check:** https://postearn.onrender.com/api/health
 
 ---
 
