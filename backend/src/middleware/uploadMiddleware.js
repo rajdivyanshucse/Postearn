@@ -67,3 +67,49 @@ export const handlePostImageUpload = (req, res, next) => {
     return next();
   });
 };
+
+export const handleAvatarUpload = (req, res, next) => {
+  const contentType = req.get('Content-Type') || '';
+  if (!contentType.toLowerCase().includes('multipart/form-data')) {
+    return next(
+      new AppError(
+        'Please attach an image file using multipart/form-data.',
+        400,
+        'AVATAR_REQUIRED'
+      )
+    );
+  }
+
+  return upload.single('avatar')(req, res, (err) => {
+    if (err) {
+      if (err instanceof AppError) {
+        return next(err);
+      }
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return next(new AppError('Image must be 5 MB or smaller.', 413, 'IMAGE_TOO_LARGE'));
+      }
+      if (err.code === 'LIMIT_UNEXPECTED_FILE' || err.code === 'LIMIT_FILE_COUNT') {
+        return next(
+          new AppError(
+            'Only a single image file in the "avatar" field is allowed.',
+            400,
+            'INVALID_UPLOAD'
+          )
+        );
+      }
+      return next(new AppError('Invalid multipart upload payload.', 400, 'INVALID_UPLOAD'));
+    }
+
+    if (!req.file) {
+      return next(new AppError('Please select a profile image to upload.', 400, 'AVATAR_REQUIRED'));
+    }
+
+    try {
+      req.validatedImage = validateUploadedImageFile(req.file);
+    } catch (validationError) {
+      return next(validationError);
+    }
+
+    return next();
+  });
+};

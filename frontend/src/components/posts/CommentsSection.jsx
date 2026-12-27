@@ -21,6 +21,27 @@ const formatCommentTime = (isoDate) => {
   });
 };
 
+function CommentAvatar({ url, name }) {
+  const [failed, setFailed] = useState(false);
+
+  if (url && !failed) {
+    return (
+      <img
+        src={url}
+        alt={`${name}'s avatar`}
+        className={styles.avatar}
+        onError={() => setFailed(true)}
+      />
+    );
+  }
+
+  return (
+    <span className={styles.avatarFallback} aria-hidden="true">
+      {getInitials(name)}
+    </span>
+  );
+}
+
 export default function CommentsSection({
   postId,
   currentUserId,
@@ -189,13 +210,11 @@ export default function CommentsSection({
 
             return (
               <div key={comment._id} className={styles.commentItem}>
-                {author.profileImage?.url ? (
-                  <img src={author.profileImage.url} alt={`${authorName}'s avatar`} className={styles.avatar} />
-                ) : (
-                  <span className={styles.avatarFallback} aria-hidden="true">
-                    {getInitials(authorName)}
-                  </span>
-                )}
+                <CommentAvatar
+                  key={author.profileImage?.url || 'default'}
+                  url={author.profileImage?.url}
+                  name={authorName}
+                />
 
                 <div className={styles.bubble}>
                   <div className={styles.commentHeader}>

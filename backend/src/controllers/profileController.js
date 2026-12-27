@@ -1,6 +1,8 @@
 import {
   getOwnProfile,
   getProfileByUsername,
+  removeOwnAvatar,
+  replaceOwnAvatar,
   updateOwnProfile,
 } from '../services/profileService.js';
 import {
@@ -37,6 +39,37 @@ export const updateMyProfile = async (req, res, next) => {
     next(error);
   }
 };
+
+export const uploadAvatarHandler = (deps = {}) => async (req, res, next) => {
+  try {
+    // Ownership is derived strictly from authenticated req.userId; req.body is ignored
+    const result = await replaceOwnAvatar(req.userId, req.validatedImage, deps);
+    res.status(200).json({
+      success: true,
+      message: 'Profile picture updated successfully.',
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteAvatarHandler = (deps = {}) => async (req, res, next) => {
+  try {
+    // Ownership is derived strictly from authenticated req.userId; req.body is ignored
+    const result = await removeOwnAvatar(req.userId, deps);
+    res.status(200).json({
+      success: true,
+      message: 'Profile picture removed successfully.',
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const uploadMyAvatar = uploadAvatarHandler();
+export const removeMyAvatar = deleteAvatarHandler();
 
 export const getPublicProfile = async (req, res, next) => {
   try {

@@ -19,3 +19,16 @@ export const updateMyProfile = async ({ name, username, bio }) => {
   });
   return response?.data?.data || {};
 };
+
+export const uploadMyAvatar = async (file) => {
+  const formData = new FormData();
+  formData.append('avatar', file);
+  // Let Axios/browser set multipart Content-Type with boundary automatically
+  const response = await api.post('/profiles/me/avatar', formData);
+  return response?.data?.data || {};
+};
+
+export const deleteMyAvatar = async () => {
+  const response = await api.delete('/profiles/me/avatar');
+  return response?.data?.data || {};
+};

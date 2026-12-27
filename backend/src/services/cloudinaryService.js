@@ -2,6 +2,7 @@ import cloudinary, { configureCloudinaryIfReady, isCloudinaryConfigured } from '
 import AppError from '../utils/appError.js';
 
 export const POST_IMAGES_FOLDER = 'postearn/posts';
+export const PROFILE_IMAGES_FOLDER = 'postearn/profiles';
 
 const assertConfigured = () => {
   configureCloudinaryIfReady();
@@ -14,19 +15,16 @@ const assertConfigured = () => {
   }
 };
 
-export const uploadPostImage = async (buffer) => {
+const uploadImageBuffer = async (buffer, { folder, transformation }) => {
   assertConfigured();
 
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       {
-        folder: POST_IMAGES_FOLDER,
+        folder,
         resource_type: 'image',
         allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
-        transformation: [
-          { width: 1280, height: 1280, crop: 'limit' },
-          { quality: 'auto:good', fetch_format: 'auto' },
-        ],
+        transformation,
       },
       (error, result) => {
         if (error || !result?.secure_url || !result?.public_id) {
@@ -49,6 +47,24 @@ export const uploadPostImage = async (buffer) => {
     stream.end(buffer);
   });
 };
+
+export const uploadPostImage = async (buffer) =>
+  uploadImageBuffer(buffer, {
+    folder: POST_IMAGES_FOLDER,
+    transformation: [
+      { width: 1280, height: 1280, crop: 'limit' },
+      { quality: 'auto:good', fetch_format: 'auto' },
+    ],
+  });
+
+export const uploadProfileImage = async (buffer) =>
+  uploadImageBuffer(buffer, {
+    folder: PROFILE_IMAGES_FOLDER,
+    transformation: [
+      { width: 400, height: 400, crop: 'fill', gravity: 'face' },
+      { quality: 'auto:good', fetch_format: 'auto' },
+    ],
+  });
 
 export const deleteCloudinaryAsset = async (publicId) => {
   if (!publicId || typeof publicId !== 'string') {

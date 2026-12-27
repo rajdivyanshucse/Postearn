@@ -1,12 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { getMyProfile, updateMyProfile } from '../services/profileService.js';
+import {
+  deleteMyAvatar,
+  getMyProfile,
+  updateMyProfile,
+  uploadMyAvatar,
+} from '../services/profileService.js';
 import { extractApiError } from '../services/api.js';
 import { getInitials, validateProfileForm } from '../utils/profileValidation.js';
+import { validateImageFile } from '../utils/postValidation.js';
 import LoadingScreen from '../components/common/LoadingScreen.jsx';
 import ThemeSelector from '../components/common/ThemeSelector.jsx';
 import styles from './EditProfile.module.css';
+
+const formatFileSize = (bytes) => {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+};
 
 export default function EditProfile() {
   const { user, refreshUser } = useAuth();
@@ -23,7 +36,35 @@ export default function EditProfile() {
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
+  // Profile picture state (kept independent so photo actions never clobber unsaved text edits)
+  const [currentAvatarUrl, setCurrentAvatarUrl] = useState(user?.profileImage?.url || '');
+  const [avatarLoadError, setAvatarLoadError] = useState(false);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [avatarError, setAvatarError] = useState('');
+  const [avatarSuccess, setAvatarSuccess] = useState('');
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [isRemovingAvatar, setIsRemovingAvatar] = useState(false);
+  const [isConfirmingRemove, setIsConfirmingRemove] = useState(false);
+
+  const fileInputRef = useRef(null);
+  const previewUrlRef = useRef('');
+  const avatarPendingRef = useRef(false);
+
   const profileBackUrl = user?.username ? `/profile/${user.username}` : '/';
+
+  const revokePreview = () => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = '';
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      revokePreview();
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -37,6 +78,8 @@ export default function EditProfile() {
             username: data.user.username || '',
             bio: data.user.bio || '',
           });
+          setCurrentAvatarUrl(data.user.profileImage?.url || '');
+          setAvatarLoadError(false);
         }
       } catch (error) {
         if (active) {
@@ -55,6 +98,117 @@ export default function EditProfile() {
       active = false;
     };
   }, []);
+
+  const resetFileInput = () => {
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleAvatarFileChange = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    setAvatarError('');
+    setAvatarSuccess('');
+    setIsConfirmingRemove(false);
+
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setAvatarError(validationError);
+      resetFileInput();
+      return;
+    }
+
+    revokePreview();
+    const objectUrl = URL.createObjectURL(file);
+    previewUrlRef.current = objectUrl;
+    setSelectedFile(file);
+    setPreviewUrl(objectUrl);
+  };
+
+  const handleCancelPreview = () => {
+    revokePreview();
+    setSelectedFile(null);
+    setPreviewUrl('');
+    setAvatarError('');
+    resetFileInput();
+  };
+
+  const handleChoosePhotoClick = () => {
+    if (isUploadingAvatar || isRemovingAvatar) {
+      return;
+    }
+    setAvatarError('');
+    setAvatarSuccess('');
+    fileInputRef.current?.click();
+  };
+
+  const handleSaveAvatar = async () => {
+    if (!selectedFile || avatarPendingRef.current) {
+      return;
+    }
+
+    avatarPendingRef.current = true;
+    setIsUploadingAvatar(true);
+    setAvatarError('');
+    setAvatarSuccess('');
+
+    try {
+      const data = await uploadMyAvatar(selectedFile);
+      const nextUrl = data.user?.profileImage?.url || '';
+      setCurrentAvatarUrl(nextUrl);
+      setAvatarLoadError(false);
+      revokePreview();
+      setSelectedFile(null);
+      setPreviewUrl('');
+      resetFileInput();
+      setAvatarSuccess(
+        data.mediaCleanupPending
+          ? 'Profile picture updated. Old image cleanup is queued.'
+          : 'Profile picture updated successfully.'
+      );
+      await refreshUser().catch(() => {});
+    } catch (error) {
+      const parsed = extractApiError(error, 'Could not upload profile picture. Please try again.');
+      setAvatarError(parsed.message);
+    } finally {
+      avatarPendingRef.current = false;
+      setIsUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (!currentAvatarUrl || avatarPendingRef.current) {
+      return;
+    }
+
+    avatarPendingRef.current = true;
+    setIsRemovingAvatar(true);
+    setAvatarError('');
+    setAvatarSuccess('');
+
+    try {
+      const data = await deleteMyAvatar();
+      setCurrentAvatarUrl(data.user?.profileImage?.url || '');
+      setAvatarLoadError(false);
+      setIsConfirmingRemove(false);
+      setAvatarSuccess(
+        data.mediaCleanupPending
+          ? 'Profile picture removed. Storage cleanup is queued.'
+          : 'Profile picture removed successfully.'
+      );
+      await refreshUser().catch(() => {});
+    } catch (error) {
+      const parsed = extractApiError(error, 'Could not remove profile picture. Please try again.');
+      setAvatarError(parsed.message);
+    } finally {
+      avatarPendingRef.current = false;
+      setIsRemovingAvatar(false);
+    }
+  };
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -99,19 +253,12 @@ export default function EditProfile() {
         state: { profileUpdatedMessage: 'Profile updated successfully.' },
       });
     } catch (error) {
-      const parsed = extractApiError(error, 'Unable to update profile.');
+      const parsed = extractApiError(error, 'Could not update profile. Please try again.');
       if (parsed.code === 'DUPLICATE_USERNAME') {
         setErrors({ username: parsed.message });
-      } else if (Array.isArray(parsed.details) && parsed.details.length > 0) {
-        const nextErrors = {};
-        for (const item of parsed.details) {
-          if (item.field && item.message) {
-            nextErrors[item.field] = item.message;
-          }
-        }
-        setErrors(nextErrors);
+      } else {
+        setFormError(parsed.message);
       }
-      setFormError(parsed.message);
     } finally {
       setIsSaving(false);
     }
@@ -133,6 +280,10 @@ export default function EditProfile() {
         ? `${styles.counter} ${styles.counterWarn}`
         : styles.counter;
 
+  const displayedAvatarUrl = previewUrl || (!avatarLoadError ? currentAvatarUrl : '');
+  const isAvatarBusy = isUploadingAvatar || isRemovingAvatar;
+  const displayName = values.name || user?.name || 'User';
+
   return (
     <main className={styles.page}>
       <div className={styles.container}>
@@ -146,25 +297,143 @@ export default function EditProfile() {
         <section className={styles.card}>
           <h1 className={styles.title}>Edit Profile</h1>
           <p className={styles.subtitle}>
-            Update your public display name, username, and bio.
+            Update your profile picture, public display name, username, and bio.
           </p>
 
-          <div className={styles.avatarNotice}>
-            {user?.profileImage?.url ? (
-              <img
-                src={user.profileImage.url}
-                alt={`${user.name}'s avatar`}
-                className={styles.avatar}
-              />
-            ) : (
-              <div className={styles.avatarFallback} aria-hidden="true">
-                {getInitials(values.name || user?.name)}
+          <section className={styles.avatarSection} aria-label="Profile picture">
+            <div className={styles.avatarRow}>
+              <div className={styles.avatarFrame}>
+                {displayedAvatarUrl ? (
+                  <img
+                    src={displayedAvatarUrl}
+                    alt={
+                      previewUrl
+                        ? `Preview of new avatar for ${displayName}`
+                        : `${displayName}'s current avatar`
+                    }
+                    className={styles.avatar}
+                    onError={() => {
+                      if (!previewUrl) {
+                        setAvatarLoadError(true);
+                      }
+                    }}
+                  />
+                ) : (
+                  <div
+                    className={styles.avatarFallback}
+                    aria-label={`${displayName}'s default avatar`}
+                  >
+                    {getInitials(displayName)}
+                  </div>
+                )}
               </div>
-            )}
-            <p className={styles.avatarNote}>
-              Profile photo upload will be available in a later phase.
-            </p>
-          </div>
+
+              <div className={styles.avatarDetails}>
+                <h2 className={styles.avatarHeading}>Profile picture</h2>
+                <p className={styles.avatarNote}>
+                  JPEG, PNG, or WebP up to 5 MB. Cropped cleanly to a square avatar.
+                </p>
+
+                {selectedFile ? (
+                  <p className={styles.selectedFileMeta}>
+                    Selected: <strong>{selectedFile.name}</strong> ({formatFileSize(selectedFile.size)})
+                  </p>
+                ) : null}
+
+                <input
+                  ref={fileInputRef}
+                  id="edit-avatar-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className={styles.hiddenFileInput}
+                  onChange={handleAvatarFileChange}
+                  disabled={isAvatarBusy}
+                />
+
+                <div className={styles.avatarActions}>
+                  {selectedFile ? (
+                    <>
+                      <button
+                        type="button"
+                        className={styles.savePhotoButton}
+                        onClick={handleSaveAvatar}
+                        disabled={isAvatarBusy}
+                        aria-busy={isUploadingAvatar}
+                      >
+                        {isUploadingAvatar ? 'Uploading...' : 'Save Photo'}
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.secondaryAvatarButton}
+                        onClick={handleCancelPreview}
+                        disabled={isAvatarBusy}
+                        aria-label="Cancel photo selection"
+                      >
+                        Cancel Preview
+                      </button>
+                    </>
+                  ) : isConfirmingRemove ? (
+                    <>
+                      <button
+                        type="button"
+                        className={styles.confirmRemoveButton}
+                        onClick={handleRemoveAvatar}
+                        disabled={isAvatarBusy}
+                        aria-busy={isRemovingAvatar}
+                      >
+                        {isRemovingAvatar ? 'Removing...' : 'Confirm Remove'}
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.secondaryAvatarButton}
+                        onClick={() => setIsConfirmingRemove(false)}
+                        disabled={isAvatarBusy}
+                        aria-label="Keep current photo"
+                      >
+                        Keep Photo
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className={styles.secondaryAvatarButton}
+                        onClick={handleChoosePhotoClick}
+                        disabled={isAvatarBusy}
+                      >
+                        {currentAvatarUrl ? 'Change Photo' : 'Upload Photo'}
+                      </button>
+                      {currentAvatarUrl ? (
+                        <button
+                          type="button"
+                          className={styles.removePhotoButton}
+                          onClick={() => {
+                            setAvatarError('');
+                            setAvatarSuccess('');
+                            setIsConfirmingRemove(true);
+                          }}
+                          disabled={isAvatarBusy}
+                        >
+                          Remove Photo
+                        </button>
+                      ) : null}
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {avatarError ? (
+              <div className={styles.alertError} role="alert">
+                {avatarError}
+              </div>
+            ) : null}
+            {avatarSuccess ? (
+              <div className={styles.alertSuccess} role="status">
+                {avatarSuccess}
+              </div>
+            ) : null}
+          </section>
 
           <form className={styles.form} onSubmit={handleSubmit} noValidate>
             {formError ? (

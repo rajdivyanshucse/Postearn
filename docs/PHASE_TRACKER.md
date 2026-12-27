@@ -1,6 +1,6 @@
 # Postearn — Phase Development Tracker
 
-> **Governance Rule:** **Phase 21** is complete and verified against automated tests and production build, awaiting owner review before starting Phase 22. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence).
+> **Governance Rule:** **Phase 22** is complete and verified against automated tests, live Cloudinary smoke test, and production build, awaiting owner review before starting Phase 23. **No phase may be marked Complete without concrete verification** (reviewed deliverables, passing checks/tests, or verified deployment evidence).
 
 ---
 
@@ -39,7 +39,8 @@
 | **18** | **Security & Performance Audit** | Full backend/frontend/dependency/repo audit; prod JWT config code masking, username param length cap, pagination `page <= 1000` cap, `AuthContext` transient error fix, hermetic Cloudinary unit test isolation, audit docs | Approved by owner (live Atlas/browser QA carried into Phase 19) | **Complete** *(conditional — Atlas/browser pending)* |
 | **19** | **Integration Testing & Final QA** | Restored `.env.example` templates, verified `.gitignore`, live Cloudinary **6/6 pass**, live Atlas E2E verified in Phase 20 once IP connected, regression suites green, QA reports | 110/110 backend, 61/61 frontend, `vite build` clean, live Atlas & Cloudinary E2E passed | **Complete** *(browser visual QA still manual)* |
 | **20** | **Production Deployment & Final Submission** | Live Atlas + Cloudinary E2E passed (`users`/`posts`, indexes, real transactions, PNG/JPEG/WebP upload & delete), added `frontend/vercel.json` with `/api/:path*` Render rewrite, deployed on Render & Vercel, updated `README.md`, `docs/DEPLOYMENT_REPORT.md` | Live Render & Vercel deployed (`200 OK` `/api/health`, `/logo.png`); Render redeploy for `7645e96` pending owner trigger | **Complete** *(conditional — Render redeploy for `7645e96` pending)* |
-| **21** | **Multi-Theme System (Postearn V2)** | 5 complete themes (`Light`, `Dark`, `Midnight Blue`, `Emerald`, `Sunset`), `ThemeContext` + `useTheme` + `themes.js`, `ThemeSelector` listbox UI across all screens, FOUC-prevention bootstrap script, zero leftover hardcoded CSS colors, `docs/PHASE_21_THEME_SYSTEM.md` | 110/110 backend, 69/69 frontend, `vite build` clean; awaiting owner review & live browser visual QA | **In Progress** |
+| **21** | **Multi-Theme System (Postearn V2)** | 5 complete themes (`Light`, `Dark`, `Midnight Blue`, `Emerald`, `Sunset`), `ThemeContext` + `useTheme` + `themes.js`, `ThemeSelector` listbox UI across all screens, FOUC-prevention bootstrap script, zero leftover hardcoded CSS colors, `docs/PHASE_21_THEME_SYSTEM.md` | 110/110 backend, 69/69 frontend, `vite build` clean; Light muted-text contrast resolved in Phase 22 | **Complete** *(browser visual QA manual)* |
+| **22** | **Profile Picture Upload & Management (Postearn V2)** | `POST/DELETE /api/profiles/me/avatar`, `postearn/profiles` Cloudinary `400×400` face crop, safe replace/remove cleanup, `EditProfile` photo UI + preview/revoke/confirm, `CommentAvatar` fallback, Light muted contrast fix (`#556275`), `docs/PHASE_22_PROFILE_PICTURE.md` | 121/121 backend, 76/76 frontend, `vite build` clean, live Cloudinary smoke test PASS; awaiting owner review & deploy | **In Progress** |
 
 ---
 
@@ -240,6 +241,22 @@
   - Authored `docs/INTEGRATION_TEST_REPORT.md` and `docs/FINAL_QA_CHECKLIST.md`.
 - **Remaining blockers before Phase 20:**
   - Atlas connectivity resolved during Phase 20 verification; live browser QA checklist remains manual.
+## Phase 22 Progress Log
+
+- **Started:** 2026-12-27
+- **Completed in Phase 22 (awaiting owner review, commit/push & Render/Vercel deploy):**
+  - Reused `User.profileImage: { url, publicId }` (**0 schema changes, 0 new collections**).
+  - Added `PROFILE_IMAGES_FOLDER = 'postearn/profiles'` and shared `uploadImageBuffer()` + `uploadProfileImage()` (`400×400`, `crop: 'fill'`, `gravity: 'face'`) in `backend/src/services/cloudinaryService.js`.
+  - Added `handleAvatarUpload` (`multer` memory storage, `5 MB`, JPEG/PNG/WebP + magic bytes, field `avatar`) in `backend/src/middleware/uploadMiddleware.js`.
+  - Added `replaceOwnAvatar` and `removeOwnAvatar` (safe upload → DB save → best-effort old-asset cleanup; compensating cleanup on DB error; never restores on remove cleanup failure) in `backend/src/services/profileService.js`.
+  - Added `POST /api/profiles/me/avatar` and `DELETE /api/profiles/me/avatar` before `/:username` with `validateOrigin`, `verifyCsrfToken`, `requireAuth`.
+  - Added `uploadMyAvatar` / `deleteMyAvatar` in `frontend/src/services/profileService.js`, full photo management UI in `EditProfile.jsx` / `.module.css`, and `CommentAvatar` `onError` fallback in `CommentsSection.jsx`.
+  - Fixed Light theme `--color-text-muted` contrast (`#64748b` → `#556275`: `5.72:1` on main bg, `6.19:1` on card).
+  - Verified **121 / 121** backend tests, **76 / 76** frontend tests, clean `vite build` (`5.41s`, `153` modules), **live Cloudinary smoke test PASS**, and **0 hardcoded CSS colors** outside `tokens.css`.
+  - Authored `docs/PHASE_22_PROFILE_PICTURE.md`; updated `docs/PHASE_TRACKER.md`.
+- **Pending to close Phase 22:**
+  - Owner review, commit/push, Render/Vercel deploy, live Atlas avatar E2E, and visual QA across `360px`–`1440px` before authorizing Phase 23.
+
 ## Phase 21 Progress Log
 
 - **Started:** 2026-12-27
