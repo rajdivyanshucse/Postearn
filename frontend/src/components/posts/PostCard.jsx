@@ -316,7 +316,7 @@ export default function PostCard({
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((prev) => !prev)}
             >
-              &vellip;
+              ⋮
             </button>
 
             {menuOpen ? (
